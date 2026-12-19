@@ -119,19 +119,21 @@ if page == 'Import CSV':
             icon=':material/analytics:',
             type='primary',
             width='stretch',
-            disabled=(valid_rows is None),
         )
-        if submit_btn and valid_rows is not None:
-            try:
-                if hosted and not w.allowed('imports', 12):
-                    raise ValueError('Import limit reached. Retry in one minute.')
-                with st.spinner('Building your analytics workspace…'):
-                    ss.table = w.upload(raw, connection=ss.get('live_db'))
-            except Exception as e:
-                st.error(str(e) if isinstance(e, ValueError) else 'Could not load the file. Check the connection and retry.')
+        if submit_btn:
+            if valid_rows is None:
+                st.warning('Please upload a valid CSV file above first — or click "Try instantly with sample dataset" below.')
             else:
-                ss.page = 'Overview'
-                st.rerun()
+                try:
+                    if hosted and not w.allowed('imports', 12):
+                        raise ValueError('Import limit reached. Retry in one minute.')
+                    with st.spinner('Building your analytics workspace…'):
+                        ss.table = w.upload(raw, connection=ss.get('live_db'))
+                except Exception as e:
+                    st.error(str(e) if isinstance(e, ValueError) else 'Could not load the file. Check the connection and retry.')
+                else:
+                    ss.page = 'Overview'
+                    st.rerun()
         st.write('')
         if st.button('Try instantly with sample dataset', icon=':material/bolt:', width='stretch'):
             try:

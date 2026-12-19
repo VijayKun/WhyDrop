@@ -202,6 +202,7 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
 /* Buttons & Inputs */
 .stMain button[kind=primary]{background:linear-gradient(125deg,#07776e 0%,#0b9085 100%)!important;border-color:#07776e!important;color:#fff!important;border-radius:10px!important;font-weight:600!important;box-shadow:0 4px 12px -6px rgba(7,119,110,0.55)!important;transition:transform .14s ease,filter .14s ease!important}
 .stMain button[kind=primary]:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.stMain button:disabled,.stMain button[disabled]{opacity:0.45!important;cursor:not-allowed!important;transform:none!important;filter:none!important;box-shadow:none!important}
 .stMain button[kind=secondary]{background:#fff!important;border-color:#d2dce7!important;color:#163446!important;border-radius:10px!important;font-weight:550!important;transition:border-color .14s ease,background .14s ease!important}
 .stMain button[kind=secondary]:hover{border-color:#8ec9c2!important;background:#f7fcfb!important}
 .stMain [data-testid=stButton] button p{line-height:1.3!important;white-space:normal!important;text-align:center}
