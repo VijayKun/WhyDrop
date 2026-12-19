@@ -262,10 +262,7 @@ query = st.cache_data(ttl=900, show_spinner=False)(rawquery)
 def run(job_name, sql, params=()):
     try:
         conn = ss.live_db if hosted else w.db
-        if not demo:
-            rows, qid = rawquery(sql, params, engine, conn, None)
-        else:
-            rows, qid = query(sql, params, engine, conn, None)
+        rows, qid = query(sql, params, engine, conn, t)
     except Exception:
         if not hosted:
             raise
@@ -333,20 +330,28 @@ period = label(a[0]) + ' → ' + label(b[0])
 rate = lambda r: (100 * r[3] / r[1]) if r[1] else 0.0
 gap = b[2] - a[2]
 
-states = clean(
-    run(
-        'Regional performance breakdown',
-        f"""SELECT state, COUNT(*), AVG(rating*1.0), SUM(late),
+states = (
+    clean(
+        run(
+            'Regional performance breakdown',
+            f"""SELECT state, COUNT(*), AVG(rating*1.0), SUM(late),
  SUM(CASE WHEN rating<=2 THEN 1 ELSE 0 END)
  FROM {t} WHERE {month_expr}=? GROUP BY state ORDER BY 2 DESC,1""",
+            (selected,),
+        )
+    )
+    if page in ('Order evidence', 'AI analyst', 'Data & audit')
+    else []
+)
+evidence = (
+    run(
+        'Order-level evidence sample',
+        f"""SELECT order_id,purchase_date,state,payment_brl,late,rating FROM {t}
+ WHERE {month_expr}=? ORDER BY rating, late DESC, order_id LIMIT 100""",
         (selected,),
     )
-)
-evidence = run(
-    'Order-level evidence sample',
-    f"""SELECT order_id,purchase_date,state,payment_brl,late,rating FROM {t}
- WHERE {month_expr}=? ORDER BY rating, late DESC, order_id LIMIT 100""",
-    (selected,),
+    if page in ('Order evidence', 'Data & audit')
+    else []
 )
 
 direction = 'fell' if gap < 0 else 'rose'
@@ -423,69 +428,73 @@ elif page == 'What-if lab':
     if None in (b[4], b[5]) or b[1] == 0:
         st.warning('This month needs both late and on-time orders to run a simulation. Select a different reporting month.')
     else:
-        slider_key = f'whatif_share_{t}_{selected}'
-        if slider_key not in ss:
-            ss[slider_key] = 50
-        pcols = st.columns(4)
-        for col, preset in zip(pcols, (25, 50, 75, 100)):
-            if col.button(
-                f'Fix {preset}% of late orders',
-                key=f'preset_{preset}_{t}_{selected}',
+        @st.fragment
+        def render_whatif():
+            slider_key = f'whatif_share_{t}_{selected}'
+            if slider_key not in ss:
+                ss[slider_key] = 50
+            pcols = st.columns(4)
+            for col, preset in zip(pcols, (25, 50, 75, 100)):
+                if col.button(
+                    f'Fix {preset}% of late orders',
+                    key=f'preset_{preset}_{t}_{selected}',
+                    width='stretch',
+                    type='primary' if ss[slider_key] == preset else 'secondary',
+                ):
+                    ss[slider_key] = preset
+                    st.rerun(scope='fragment')
+            share = st.slider('Share of late orders delivered on time (%)', 0, 100, step=5, key=slider_key)
+            n = round(b[3] * share / 100)
+            projected = b[2] + n * (b[5] - b[4]) / b[1]
+            lift = projected - b[2]
+            remaining_late = int(b[3] - n)
+            new_late_rate = 100 * remaining_late / b[1]
+            ui.markup(
+                f'<div class="panel"><small>Projected average rating　 /　 {label(selected)}</small>'
+                f'<b>{projected:.2f} ★</b>'
+                f'<small>{lift:+.2f} stars vs current {b[2]:.2f} ★ · {n:,} of {int(b[3]):,} late orders moved on time</small></div>'
+            )
+            ui.markup(
+                f'<div class="whatif-grid">'
+                f'<div class="whatif-stat"><span>Orders improved</span><strong>{n:,}</strong></div>'
+                f'<div class="whatif-stat"><span>New late rate</span><strong>{new_late_rate:.1f}% <small style="font-size:13px;color:#52647a">({remaining_late:,} remaining)</small></strong></div>'
+                f'<div class="whatif-stat"><span>Rating lift</span><strong>{lift:+.2f} ★</strong></div>'
+                f'</div>'
+            )
+            cmp_df = pd.DataFrame(
+                {
+                    'Scenario': [f'Current ({label(selected)})', f'Simulated ({share}% improved)', 'On-time benchmark'],
+                    'Stars': [round(b[2], 3), round(projected, 3), round(b[5], 3)],
+                    'Color': ['#64748b', '#079489', '#11a79b'],
+                }
+            )
+            base = alt.Chart(cmp_df).encode(
+                y=alt.Y('Scenario:N', title=None, sort=None),
+                x=alt.X('Stars:Q', scale=alt.Scale(domain=[0, 5.3]), title='Average rating (out of 5)', axis=alt.Axis(values=[0, 1, 2, 3, 4, 5], format='.0f')),
+                tooltip=['Scenario', alt.Tooltip('Stars:Q', format='.2f')],
+            )
+            bars = base.mark_bar(cornerRadiusEnd=6, height=30).encode(
+                color=alt.Color('Color:N', scale=None, legend=None),
+            )
+            bar_labels = base.mark_text(align='left', dx=6, fontWeight='bold', color='#16273b').encode(
+                text=alt.Text('Stars:Q', format='.2f'),
+            )
+            st.altair_chart(
+                (bars + bar_labels).properties(height=165, background='#ffffff').configure_view(stroke=None).configure_axis(domain=False, ticks=False, gridColor='#e8edf6', labelColor='#50637e'),
                 width='stretch',
-                type='primary' if ss[slider_key] == preset else 'secondary',
-            ):
-                ss[slider_key] = preset
-                st.rerun()
-        share = st.slider('Share of late orders delivered on time (%)', 0, 100, step=5, key=slider_key)
-        n = round(b[3] * share / 100)
-        projected = b[2] + n * (b[5] - b[4]) / b[1]
-        lift = projected - b[2]
-        remaining_late = int(b[3] - n)
-        new_late_rate = 100 * remaining_late / b[1]
-        ui.markup(
-            f'<div class="panel"><small>Projected average rating　 /　 {label(selected)}</small>'
-            f'<b>{projected:.2f} ★</b>'
-            f'<small>{lift:+.2f} stars vs current {b[2]:.2f} ★ · {n:,} of {int(b[3]):,} late orders moved on time</small></div>'
-        )
-        ui.markup(
-            f'<div class="whatif-grid">'
-            f'<div class="whatif-stat"><span>Orders improved</span><strong>{n:,}</strong></div>'
-            f'<div class="whatif-stat"><span>New late rate</span><strong>{new_late_rate:.1f}% <small style="font-size:13px;color:#52647a">({remaining_late:,} remaining)</small></strong></div>'
-            f'<div class="whatif-stat"><span>Rating lift</span><strong>{lift:+.2f} ★</strong></div>'
-            f'</div>'
-        )
-        cmp_df = pd.DataFrame(
-            {
-                'Scenario': [f'Current ({label(selected)})', f'Simulated ({share}% improved)', 'On-time benchmark'],
-                'Stars': [round(b[2], 3), round(projected, 3), round(b[5], 3)],
-                'Color': ['#64748b', '#079489', '#11a79b'],
-            }
-        )
-        base = alt.Chart(cmp_df).encode(
-            y=alt.Y('Scenario:N', title=None, sort=None),
-            x=alt.X('Stars:Q', scale=alt.Scale(domain=[0, 5.3]), title='Average rating (out of 5)', axis=alt.Axis(values=[0, 1, 2, 3, 4, 5], format='.0f')),
-            tooltip=['Scenario', alt.Tooltip('Stars:Q', format='.2f')],
-        )
-        bars = base.mark_bar(cornerRadiusEnd=6, height=30).encode(
-            color=alt.Color('Color:N', scale=None, legend=None),
-        )
-        bar_labels = base.mark_text(align='left', dx=6, fontWeight='bold', color='#16273b').encode(
-            text=alt.Text('Stars:Q', format='.2f'),
-        )
-        st.altair_chart(
-            (bars + bar_labels).properties(height=165, background='#ffffff').configure_view(stroke=None).configure_axis(domain=False, ticks=False, gridColor='#e8edf6', labelColor='#50637e'),
-            width='stretch',
-            theme=None,
-        )
-        st.caption(
-            f'Method: each moved order is assigned the observed on-time average ({b[5]:.2f} ★) instead of the late average ({b[4]:.2f} ★). '
-            'Order volume and all other ratings stay fixed. Treat this as a scenario estimate, not a causal forecast.'
-        )
-        download(
-            'Export scenario summary',
-            f'WhyDrop Scenario Summary\nPeriod: {period}\nLate orders improved: {n} of {int(b[3])} ({share}%)\nCurrent rating: {b[2]:.2f} stars\nProjected rating: {projected:.2f} stars ({lift:+.2f})\nNew late rate: {new_late_rate:.1f}%\n',
-            'whydrop-scenario.txt',
-        )
+                theme=None,
+            )
+            st.caption(
+                f'Method: each moved order is assigned the observed on-time average ({b[5]:.2f} ★) instead of the late average ({b[4]:.2f} ★). '
+                'Order volume and all other ratings stay fixed. Treat this as a scenario estimate, not a causal forecast.'
+            )
+            download(
+                'Export scenario summary',
+                f'WhyDrop Scenario Summary\nPeriod: {period}\nLate orders improved: {n} of {int(b[3])} ({share}%)\nCurrent rating: {b[2]:.2f} stars\nProjected rating: {projected:.2f} stars ({lift:+.2f})\nNew late rate: {new_late_rate:.1f}%\n',
+                'whydrop-scenario.txt',
+            )
+
+        render_whatif()
 
 elif page == 'AI analyst':
     def fmt_month(r):
@@ -685,10 +694,16 @@ elif page == 'AI analyst':
                 if gen
                 else f'{asked}\nStyle: {mode_guidance}'
             )
+            cache_store = ss.setdefault('ai_response_cache', {})
+            cache_key = (t, selected, mode, bool(gen), ' '.join(asked.lower().split()))
             with st.spinner('Thinking…'):
                 try:
-                    from gemini import ask
-                    result = ask('Brazil', prompt, facts)
+                    if cache_key in cache_store:
+                        result = cache_store[cache_key]
+                    else:
+                        from gemini import ask
+                        result = ask('Brazil', prompt, facts)
+                        cache_store[cache_key] = result
                     if gen:
                         ss[key + 'report_data'] = {
                             'answer': result['answer'],
