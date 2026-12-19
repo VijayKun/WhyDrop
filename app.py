@@ -10,9 +10,9 @@ import streamlit as st
 
 from streamlit import config
 for name, value in {
-    "theme.base": "light", "theme.primaryColor": "#205FEB",
-    "theme.backgroundColor": "#F5F7FB", "theme.textColor": "#162942",
-    "theme.secondaryBackgroundColor": "#EDF2FA", "client.toolbarMode": "minimal"
+    "theme.base": "light", "theme.primaryColor": "#087c73",
+    "theme.backgroundColor": "#F6F8FC", "theme.textColor": "#172847",
+    "theme.secondaryBackgroundColor": "#EAF1FC", "client.toolbarMode": "minimal"
 }.items():
     config.set_option(name, value)
 w.local = True

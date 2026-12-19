@@ -18,11 +18,13 @@ import design as ui
 ui.styles()
 ss = st.session_state
 hosted = getattr(w, 'preview', False)
-if not hosted and (not hasattr(w, 'default') or w.db is None):
-    import sqlite3
-    w.local = True
-    w.db = sqlite3.connect(':memory:', check_same_thread=False)
-    w.default = w.upload((w.ROOT / 'olist.csv').read_bytes(), True)
+if not hosted and (w.default is None or w.db is None):
+    with w.lock:
+        if w.default is None or w.db is None:
+            import sqlite3
+            w.local = True
+            w.db = sqlite3.connect(':memory:', check_same_thread=False)
+            w.default = w.upload((w.ROOT / 'olist.csv').read_bytes(), True)
 if 'table' not in ss:
     ss.table = w.default
 if hosted and 'live_db' not in ss:
@@ -44,9 +46,9 @@ origin = 'Olist · Brazil' if demo else 'Imported orders'
 def download(label, content, filename):
     if not hosted:
         return st.download_button(label, content, filename, width='content')
-    payload = base64.b64encode(content if isinstance(content, bytes) else content.encode()).decode()
+    payload = base64.b64encode(content if isinstance(content, bytes) else content.encode('utf-8')).decode()
     st.markdown(
-        f'<a download="{filename}" href="data:application/octet-stream;base64,{payload}">{label}</a>',
+        f'<a download="{html.escape(filename, quote=True)}" href="data:application/octet-stream;base64,{payload}">{html.escape(label)}</a>',
         unsafe_allow_html=True,
     )
 
@@ -175,8 +177,11 @@ audit_log = []
 def rawquery(sql, params, mode, _connection, scope):
     with w.lock:
         cur = _connection.cursor()
-        cur.execute(sql, params)
-        return cur.fetchall(), getattr(cur, 'sfqid', None)
+        try:
+            cur.execute(sql, params)
+            return cur.fetchall(), getattr(cur, 'sfqid', None)
+        finally:
+            cur.close()
 
 
 query = st.cache_data(ttl=900, show_spinner=False)(rawquery)
@@ -192,7 +197,16 @@ def run(job_name, sql, params=()):
     except Exception:
         if not hosted:
             raise
-        st.error('Analysis temporarily unavailable. Reload the page and retry.')
+        st.error('Analysis temporarily unavailable. Reconnect to retry.')
+        if st.button('Reconnect to warehouse'):
+            old_conn = ss.pop('live_db', None)
+            if old_conn is not None:
+                try:
+                    old_conn.close()
+                except Exception:
+                    pass
+            ss.table = w.default
+            st.rerun()
         st.stop()
     audit_log.append((job_name, params[0] if params else 'All months', len(rows), qid))
     return rows
@@ -225,6 +239,9 @@ def label(m):
 
 
 options = [r[0] for r in months[1:]]
+if not options:
+    st.error('Dataset must include at least two calendar months.')
+    st.stop()
 section_name = {
     'Overview': 'Investigate',
     'Order evidence': 'Investigate',
@@ -261,7 +278,7 @@ evidence = run(
 )
 
 direction = 'fell' if gap < 0 else 'rose'
-headline = f'Ratings {direction} {abs(gap):.2f} stars' if abs(gap) > 0.0049 else 'Ratings held steady'
+headline = f'Ratings {direction} {abs(gap):.2f} stars' if round(gap, 2) != 0 else 'Ratings held steady'
 
 with heading:
     title = {
@@ -300,8 +317,10 @@ if page == 'Overview':
     with left, st.container(key='trend'):
         ui.markup('<div class="charttitle">Customer rating trend</div><div class="muted">Monthly average stars · ' + label(months[0][0]) + ' – ' + label(months[-1][0]) + '</div>')
         df = pd.DataFrame({'Month': [label(r[0]) for r in months], 'Stars': [r[2] for r in months], 'Late %': [rate(r) for r in months]})
-        low = max(1.0, float(df.Stars.min()) - 0.16)
-        high = min(5.0, float(df.Stars.max()) + 0.10)
+        span = float(df.Stars.max() - df.Stars.min())
+        pad = max(0.16, 0.14 * span)
+        low = max(1.0, float(df.Stars.min()) - pad)
+        high = min(5.0, float(df.Stars.max()) + pad)
         labels = list(df.Month)
         prev_star = months[i - 1][2] if i > 0 else b[2]
         next_star = months[i + 1][2] if i + 1 < len(months) else b[2]
@@ -345,7 +364,7 @@ if page == 'Overview':
         ui.insight(b, headline)
         st.button('Open delivery simulator', icon=':material/tune:', on_click=lambda: ss.update(page='What-if lab'), width='stretch')
 
-    ui.workflow_cards()
+    ui.workflow_cards(total_orders, engine)
     st.caption(
         f'{total_orders:,} verified orders in this workspace · pp = percentage points · '
         + ('Each order uses its latest review and compares actual vs. estimated delivery date.' if demo else 'Each uploaded row represents one rated order.')
@@ -394,17 +413,17 @@ elif page == 'What-if lab':
                 'Color': ['#64748b', '#079489', '#11a79b'],
             }
         )
-        bars = (
-            alt.Chart(cmp_df)
-            .mark_bar(cornerRadiusEnd=6, height=30)
-            .encode(
-                y=alt.Y('Scenario:N', title=None, sort=None),
-                x=alt.X('Stars:Q', scale=alt.Scale(domain=[0, 5.3]), title='Average rating (out of 5)', axis=alt.Axis(values=[0, 1, 2, 3, 4, 5], format='.0f')),
-                color=alt.Color('Color:N', scale=None, legend=None),
-                tooltip=['Scenario', alt.Tooltip('Stars:Q', format='.2f')],
-            )
+        base = alt.Chart(cmp_df).encode(
+            y=alt.Y('Scenario:N', title=None, sort=None),
+            x=alt.X('Stars:Q', scale=alt.Scale(domain=[0, 5.3]), title='Average rating (out of 5)', axis=alt.Axis(values=[0, 1, 2, 3, 4, 5], format='.0f')),
+            tooltip=['Scenario', alt.Tooltip('Stars:Q', format='.2f')],
         )
-        bar_labels = bars.mark_text(align='left', dx=6, fontWeight='bold', color='#16273b').encode(text=alt.Text('Stars:Q', format='.2f'))
+        bars = base.mark_bar(cornerRadiusEnd=6, height=30).encode(
+            color=alt.Color('Color:N', scale=None, legend=None),
+        )
+        bar_labels = base.mark_text(align='left', dx=6, fontWeight='bold', color='#16273b').encode(
+            text=alt.Text('Stars:Q', format='.2f'),
+        )
         st.altair_chart(
             (bars + bar_labels).properties(height=165, background='#ffffff').configure_view(stroke=None).configure_axis(domain=False, ticks=False, gridColor='#e8edf6', labelColor='#50637e'),
             width='stretch',
@@ -421,94 +440,234 @@ elif page == 'What-if lab':
         )
 
 elif page == 'AI analyst':
-    ui.insight(b, headline)
-    st.subheader('Ask WhyDrop AI')
-    st.caption('Powered by Google Gemini using verified aggregate monthly and state metrics only. No customer or order identifiers are ever sent.')
-    consent = demo or st.checkbox('Send this imported dataset’s aggregate summaries to Google for this request.', key='consent' + t)
+    def fmt_month(r):
+        return {
+            'month': r[0],
+            'reviewed_orders': int(r[1]),
+            'avg_stars': round(r[2], 2),
+            'late_orders': int(r[3]),
+            'late_rate_pct': round(100 * r[3] / r[1], 1) if r[1] else 0.0,
+            'on_time_orders': int(r[1] - r[3]),
+            'late_avg_stars': round(r[4], 2) if r[4] is not None else None,
+            'on_time_avg_stars': round(r[5], 2) if r[5] is not None else None,
+            'rating_gap_stars': round(r[5] - r[4], 2) if None not in (r[4], r[5]) else None,
+            'low_rating_1_2_count': int(r[6]),
+            'payments_brl': round(r[7], 2),
+        }
+
+    ranked_states = sorted(states, key=lambda s: (-s[3], -s[1], s[0]))
+    facts = {
+        'period': period,
+        'source': engine,
+        'previous_month': fmt_month(a),
+        'selected_month': fmt_month(b),
+        'all_months': [fmt_month(r) for r in months],
+        'state_summaries_ranked_by_late_orders': [
+            {
+                'state': s[0],
+                'orders': int(s[1]),
+                'avg_stars': round(s[2], 2),
+                'late_orders': int(s[3]),
+                'late_rate_pct': round(100 * s[3] / s[1], 1) if s[1] else 0.0,
+                'low_rating_1_2_count': int(s[4]),
+            }
+            for s in ranked_states
+        ],
+    }
+
     key = t + selected
-    st.caption('Suggested questions')
-    quick = [
-        f'Which state should we investigate first in {label(selected)}, and why?',
-        f'Compare late vs on-time ratings ({label(selected)}).',
-        'Give one measurable action to test next.',
-    ]
-    qcols = st.columns(3)
-    clicked_prompt = None
-    for idx, (col, qp) in enumerate(zip(qcols, quick)):
-        if col.button(qp, key=f'qp_{idx}_{selected}', width='stretch', disabled=not consent):
-            clicked_prompt = qp
-    question = st.text_input(
-        'Ask a custom question',
-        placeholder=f'How did late orders compare with on-time orders in {label(selected)}?',
-        max_chars=500,
-    )
-    x, y = st.columns(2)
-    gen = x.button('Generate executive brief', type='primary', disabled=not consent, width='stretch')
-    chat = y.button('Ask question', disabled=not (question.strip() and consent), width='stretch')
-    if hosted and (gen or chat or clicked_prompt) and not w.allowed('ai', 15):
-        st.warning('AI usage limit reached. Try again in one minute.')
-        st.stop()
-    if gen or chat or clicked_prompt:
-        asked = clicked_prompt if clicked_prompt else question.strip()
-        prompt = (
-            'Write a short executive investigation with Findings, Possible explanation, Limitations, and One measurable next step. '
-            'Compare the two selected months and quantify the late and on-time rating gap. Use under 140 words.'
-            if gen
-            else asked
+    q_key = f'ai_question_{t}_{selected}'
+    hist_key = key + 'history'
+    if q_key not in ss:
+        ss[q_key] = ''
+    if hist_key not in ss:
+        ss[hist_key] = []
+
+    def pick_prompt(prompt_text):
+        ss[q_key] = prompt_text
+
+    def clear_prompt():
+        ss[q_key] = ''
+
+    report_data = ss.get(key + 'report_data')
+    history = ss.get(hist_key, [])
+    has_output = bool(report_data or history)
+    consent = demo or ss.get('consent' + t, False)
+    gen = False
+    chat = False
+    mode_key = f'ai_mode_{t}_{selected}'
+    if mode_key not in ss:
+        ss[mode_key] = 'Instant'
+
+    with st.container(key='ai_stage'):
+        stage_sub = (
+            f'{label(selected)} · {int(b[1]):,} orders · {rate(b):.1f}% late · {gap:+.2f} ★ vs {label(a[0])}'
+        )
+        ui.ai_stage_heading(
+            'Ready when you are.' if not has_output else f'AI Analyst · {label(selected)}',
+            stage_sub,
+            compact=has_output,
         )
 
-        def fmt_month(r):
-            return {
-                'month': r[0],
-                'reviewed_orders': int(r[1]),
-                'avg_stars': round(r[2], 2),
-                'late_orders': int(r[3]),
-                'late_rate_pct': round(100 * r[3] / r[1], 1) if r[1] else 0.0,
-                'on_time_orders': int(r[1] - r[3]),
-                'late_avg_stars': round(r[4], 2) if r[4] is not None else None,
-                'on_time_avg_stars': round(r[5], 2) if r[5] is not None else None,
-                'rating_gap_stars': round(r[5] - r[4], 2) if None not in (r[4], r[5]) else None,
-                'low_rating_1_2_count': int(r[6]),
-                'payments_brl': round(r[7], 2),
-            }
+        # Render existing brief & conversation thread cleanly above the composer bar
+        if report_data:
+            ui.ai_brief_card(report_data['period'], report_data['answer'], report_data['model'], report_data['engine'])
+            download(
+                'Download executive brief',
+                f"{report_data['period']}\n\n{report_data['answer']}\n\n{report_data['model']} · {report_data['engine']}\n",
+                'WhyDrop-brief.txt',
+            )
 
-        ranked_states = sorted(states, key=lambda s: (-s[3], -s[1], s[0]))
-        facts = {
-            'period': period,
-            'source': engine,
-            'previous_month': fmt_month(a),
-            'selected_month': fmt_month(b),
-            'all_months': [fmt_month(r) for r in months],
-            'state_summaries_ranked_by_late_orders': [
-                {
-                    'state': s[0],
-                    'orders': int(s[1]),
-                    'avg_stars': round(s[2], 2),
-                    'late_orders': int(s[3]),
-                    'late_rate_pct': round(100 * s[3] / s[1], 1) if s[1] else 0.0,
-                    'low_rating_1_2_count': int(s[4]),
-                }
-                for s in ranked_states
-            ],
-        }
-        with st.spinner('Analyzing metrics…'):
-            try:
-                from gemini import ask
-                result = ask('Brazil', prompt, facts)
-                if gen:
-                    ss[key + 'report'] = result['answer'] + '\n\n' + result['model'] + ' · ' + engine
-                else:
-                    ss[key + 'chat_q'] = asked
-                    ss[key + 'chat'] = result['answer'] + '\n\n' + result['model'] + ' · ' + engine
-            except Exception as e:
-                detail = str(e) if 'Gemini HTTP' in str(e) or 'missing' in str(e).lower() else type(e).__name__
-                st.warning(f'AI analyst unavailable ({detail}). Check the API key or quota and retry.')
-    if key + 'chat' in ss:
-        q_html = f'<div class="q-label">Q: {html.escape(ss.get(key + "chat_q", ""))}</div>' if ss.get(key + 'chat_q') else ''
-        ui.markup(f'<div class="brief response">{q_html}{html.escape(ss[key + "chat"])}</div>')
-    if key + 'report' in ss:
-        ui.markup('<div class="brief response">' + html.escape(ss[key + 'report']) + '</div>')
-        download('Download executive brief', period + '\n' + ss[key + 'report'], 'WhyDrop-brief.txt')
+        if history:
+            for item in history:
+                ui.ai_message(item)
+            act_l, act_r = st.columns([2, 1], vertical_alignment='center')
+            with act_l:
+                transcript = '\n\n'.join(
+                    f"Q ({item['time']} · {item['mode']}): {item['q']}\nA ({item['model']} · {item['engine']}): {item['a']}"
+                    for item in history
+                )
+                download('Export conversation', f'WhyDrop AI Transcript · {period}\n\n{transcript}\n', 'whydrop-ai-chat.txt')
+            with act_r:
+                if st.button('Clear chat', key=f'clear_chat_{t}_{selected}', width='stretch'):
+                    ss[hist_key] = []
+                    st.rerun()
+
+        # Centered ChatGPT-style floating pill composer bar
+        with st.container(key='ai_composer'):
+            c_plus, c_input, c_mode, c_send = st.columns([0.55, 5.2, 1.55, 0.6], vertical_alignment='center', gap='small')
+            with c_plus:
+                with st.popover('+', help='Quick actions'):
+                    gen = st.button(
+                        'Generate executive brief',
+                        icon=':material/auto_awesome:',
+                        width='stretch',
+                        disabled=not consent,
+                        key=f'pop_brief_{t}_{selected}',
+                    )
+                    st.button(
+                        'Clear prompt',
+                        icon=':material/backspace:',
+                        width='stretch',
+                        disabled=not ss.get(q_key, ''),
+                        on_click=clear_prompt,
+                        key=f'pop_clear_{t}_{selected}',
+                    )
+                    if st.button('Order evidence', icon=':material/receipt_long:', width='stretch', key=f'pop_ev_{t}_{selected}'):
+                        ss.page = 'Order evidence'
+                        st.rerun()
+                    if st.button('What-if lab', icon=':material/tune:', width='stretch', key=f'pop_wi_{t}_{selected}'):
+                        ss.page = 'What-if lab'
+                        st.rerun()
+            with c_input:
+                question = st.text_input(
+                    'Ask WhyDrop',
+                    placeholder=f'Ask WhyDrop about {label(selected)}…',
+                    max_chars=500,
+                    label_visibility='collapsed',
+                    key=q_key,
+                )
+            with c_mode:
+                mode = st.selectbox(
+                    'Response mode',
+                    ['Instant', 'Deep dive', 'Action plan'],
+                    label_visibility='collapsed',
+                    key=mode_key,
+                )
+            with c_send:
+                chat = st.button(
+                    '',
+                    icon=':material/arrow_upward:',
+                    type='primary',
+                    help='Send question',
+                    disabled=not (question.strip() and consent),
+                    key=f'send_{t}_{selected}',
+                )
+
+        if not demo:
+            consent = st.checkbox(
+                'Send this imported dataset’s aggregate summaries to Google for this request.',
+                key='consent' + t,
+            )
+
+        mode_guidance = {
+            'Instant': 'Keep the answer crisp and executive-ready.',
+            'Deep dive': 'Compare months and top late states quantitatively using exact provided figures.',
+            'Action plan': 'Prioritize concrete, measurable operational steps tied to the top late states.',
+        }[mode]
+
+        # Suggested prompt chips under the pill bar
+        quick = [
+            f'Top state to investigate in {label(selected)}?',
+            f'Compare late vs on-time ratings in {label(selected)}.',
+            f'What changed from {label(a[0])} to {label(selected)}?',
+            'One measurable action to test next.',
+        ]
+        quick_full = [
+            f'Which state should we investigate first in {label(selected)}, and why?',
+            f'Compare late and on-time ratings in {label(selected)}.',
+            f'What changed most between {label(a[0])} and {label(selected)}?',
+            'Give one measurable action to test next.',
+        ]
+        with st.container(key='ai_chips'):
+            ch1 = st.columns(2, gap='small')
+            ch2 = st.columns(2, gap='small')
+            for idx, (col, chip_label, qp) in enumerate(zip(ch1 + ch2, quick, quick_full)):
+                is_loaded = ss.get(q_key, '').strip() == qp
+                col.button(
+                    ('✓ ' if is_loaded else '') + chip_label,
+                    key=f'qp_{idx}_{t}_{selected}',
+                    width='stretch',
+                    disabled=not consent,
+                    on_click=pick_prompt,
+                    args=(qp,),
+                )
+
+        ui.ai_composer_note(engine, int(b[1]), len(states))
+
+        ai_limited = hosted and (gen or chat) and not w.allowed('ai', 15)
+        if ai_limited:
+            st.warning('AI usage limit reached. Try again in one minute.')
+        if (gen or chat) and not ai_limited:
+            asked = question.strip()
+            prompt = (
+                'Write a short executive investigation using exactly these labeled lines: '
+                'Findings: ..., Possible explanation: ..., Limitations: ..., One measurable next step: ... '
+                f'Compare the two selected months and quantify the late and on-time rating gap. {mode_guidance} Use under 140 words.'
+                if gen
+                else f'{asked}\nStyle: {mode_guidance}'
+            )
+            with st.spinner('Thinking…'):
+                try:
+                    from gemini import ask
+                    result = ask('Brazil', prompt, facts)
+                    if gen:
+                        ss[key + 'report_data'] = {
+                            'answer': result['answer'],
+                            'model': result['model'],
+                            'engine': engine,
+                            'period': period,
+                        }
+                    else:
+                        ss[hist_key].append(
+                            {
+                                'q': asked,
+                                'a': result['answer'],
+                                'model': result['model'],
+                                'engine': engine,
+                                'mode': mode,
+                                'time': datetime.now().strftime('%H:%M'),
+                            }
+                        )
+                    st.rerun()
+                except Exception as e:
+                    detail = str(e) if 'Gemini HTTP' in str(e) or 'missing' in str(e).lower() else type(e).__name__
+                    st.warning(f'AI analyst unavailable ({detail}). Check the API key or quota and retry.')
+
+        top_state = ranked_states[0] if ranked_states else None
+        with st.expander(f'Live context & JSON sent to Gemini ({int(b[1]):,} orders · {len(states)} states)'):
+            ui.ai_context_card(label(selected), b, a, top_state, engine)
+            st.json(facts, expanded=False)
 
 elif page == 'Order evidence':
     st.markdown('#### Regional breakdown')
@@ -537,7 +696,8 @@ elif page == 'Order evidence':
         'Lowest stars': (['Stars', 'Orders'], [True, False]),
     }
     cols_sort, asc_sort = sort_map[sort_choice]
-    state_df = state_df.sort_values(by=cols_sort, ascending=asc_sort).reset_index(drop=True)
+    if not state_df.empty:
+        state_df = state_df.sort_values(by=cols_sort, ascending=asc_sort).reset_index(drop=True)
     st.dataframe(
         state_df,
         hide_index=True,
@@ -551,6 +711,24 @@ elif page == 'Order evidence':
 
     st.markdown('#### Lowest-rated orders · sample of up to 100')
     ev_filter = st.selectbox('Filter orders', ['All lowest-rated orders', 'Late orders only', '1–2 stars only'], index=0)
+    ev_where = ''
+    ev_job = 'Order-level evidence sample'
+    if ev_filter == 'Late orders only':
+        ev_where = ' AND late=1'
+        ev_job = 'Late order evidence sample'
+    elif ev_filter == '1–2 stars only':
+        ev_where = ' AND rating<=2'
+        ev_job = 'Low-rating evidence sample'
+    filtered_evidence = (
+        run(
+            ev_job,
+            f"""SELECT order_id,purchase_date,state,payment_brl,late,rating FROM {t}
+ WHERE {month_expr}=?{ev_where} ORDER BY rating, late DESC, order_id LIMIT 100""",
+            (selected,),
+        )
+        if ev_where
+        else evidence
+    )
     ev_df = pd.DataFrame(
         [
             {
@@ -561,13 +739,9 @@ elif page == 'Order evidence':
                 'Late': 'Yes' if int(r[4]) == 1 else 'No',
                 'Stars': int(r[5]),
             }
-            for r in evidence
+            for r in filtered_evidence
         ]
     )
-    if ev_filter == 'Late orders only':
-        ev_df = ev_df[ev_df['Late'] == 'Yes']
-    elif ev_filter == '1–2 stars only':
-        ev_df = ev_df[ev_df['Stars'] <= 2]
     st.dataframe(
         ev_df,
         hide_index=True,
@@ -577,15 +751,27 @@ elif page == 'Order evidence':
     download('Export order evidence', ev_df.to_csv(index=False), f'whydrop-evidence-{selected}.csv')
 
 elif page == 'Data & audit':
+    is_snowflake = engine == 'Snowflake'
+    cache_note = 'Results refreshed every 15 minutes' if is_snowflake and demo else 'Computed live for this session'
+    source_note = (
+        'Brazilian E-Commerce Public Dataset (Olist, Jan–Aug 2018), restricted to delivered orders with payment and customer review records.'
+        if demo
+        else 'User-imported CSV dataset isolated to this session, validated for required headers, dates, unique order IDs, amounts, delay flags, and ratings.'
+    )
+    audit_note = (
+        'Every metric shown in WhyDrop is computed live against the connected warehouse. Audit IDs below can be matched directly in Snowflake Query History.'
+        if is_snowflake
+        else 'Every metric shown in WhyDrop is computed live against the connected local SQLite session.'
+    )
     ui.markup(
         f'<div class="audit-grid">'
         f'<div class="audit-card"><span>Verified records</span><strong>{total_orders:,}</strong><small>{len(months)} monthly periods analyzed</small></div>'
-        f'<div class="audit-card"><span>Cloud engine</span><strong>{engine}</strong><small>Results refreshed every 15 minutes</small></div>'
+        f'<div class="audit-card"><span>Query engine</span><strong>{engine}</strong><small>{cache_note}</small></div>'
         f'<div class="audit-card"><span>AI privacy mode</span><strong>Aggregate only</strong><small>No order IDs or PII leave the warehouse</small></div>'
         f'</div>'
     )
     st.markdown('#### Verification ledger')
-    st.write('Every metric shown in WhyDrop is computed live against the connected warehouse. Audit IDs below can be matched directly in Snowflake Query History.')
+    st.write(audit_note)
     ledger_df = pd.DataFrame(
         [
             {
@@ -603,7 +789,7 @@ elif page == 'Data & audit':
     ui.markup(
         '<div class="brief">'
         '<h3>Data preparation & methodology</h3>'
-        '<p><b>Source:</b> Brazilian E-Commerce Public Dataset (Olist, Jan–Aug 2018), restricted to delivered orders with payment and customer review records.</p>'
+        f'<p><b>Source:</b> {source_note}</p>'
         '<p><b>Late definition:</b> An order is flagged late when the actual delivery date falls after the estimated delivery date shown at checkout.</p>'
         '<p><b>Simulation note:</b> What-if estimates apply the observed on-time average rating to shifted late orders and assume order volume remains constant.</p>'
         '</div>'

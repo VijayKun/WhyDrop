@@ -1,5 +1,6 @@
 """WhyDrop product UI components. All metrics come directly from warehouse query results."""
 import base64
+import html
 from pathlib import Path
 import streamlit as st
 
@@ -80,16 +81,18 @@ def nav():
 
 def metrics(months, i, rate):
     defs = [
-        ('Average rating', lambda r: r[2], '.2f', '<small> / 5</small>', '', 'M12 2 15 9 22 9 17 14 19 21 12 17 5 21 7 14 2 9 9 9Z'),
-        ('Reviewed orders', lambda r: r[1], ',.0f', '', '', 'M3 7 12 3 21 7V17L12 21 3 17Z M3 7 12 11 21 7M12 11V21'),
-        ('Late deliveries', rate, '.1f', '%', ' pp', 'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 6V12L16 14'),
-        ('Low ratings (1–2 ★)', lambda r: r[6], ',.0f', '', '', 'M3 4H21V17H9L3 21Z M12 7V11M12 14V14.2'),
+        ('Average rating', lambda r: r[2], '.2f', '<small> / 5</small>', '', 2, 'M12 2 15 9 22 9 17 14 19 21 12 17 5 21 7 14 2 9 9 9Z'),
+        ('Reviewed orders', lambda r: r[1], ',.0f', '', '', 0, 'M3 7 12 3 21 7V17L12 21 3 17Z M3 7 12 11 21 7M12 11V21'),
+        ('Late deliveries', rate, '.1f', '%', ' pp', 1, 'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 6V12L16 14'),
+        ('Low ratings (1–2 ★)', lambda r: r[6], ',.0f', '', '', 0, 'M3 4H21V17H9L3 21Z M12 7V11M12 14V14.2'),
     ]
     parts = []
-    for j, (title, fn, fmt, suffix, unit, path) in enumerate(defs):
+    for j, (title, fn, fmt, suffix, unit, decimals, path) in enumerate(defs):
         v, prev = fn(months[i]), fn(months[i - 1])
-        change = v - prev
-        cls = 'same' if round(change, 2) == 0 else 'bad' if (change < 0) == (j < 2) else ''
+        change = round(v - prev, decimals)
+        if change == 0:
+            change = 0.0
+        cls = 'same' if change == 0 else 'bad' if (change < 0) == (j < 2) else ''
         icon = image(
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#106e70" '
             f'stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="{path}"/></svg>'
@@ -104,12 +107,15 @@ def metrics(months, i, rate):
 
 
 def hero(period, headline, subline, gap_stars):
-    tone = 'drop' if gap_stars < -0.005 else 'gain' if gap_stars > 0.005 else 'flat'
+    rounded_gap = round(gap_stars, 2)
+    if rounded_gap == 0:
+        rounded_gap = 0.0
+    tone = 'drop' if rounded_gap < 0 else 'gain' if rounded_gap > 0 else 'flat'
     markup(
         f'<section class="hero {tone}">'
         f'<div><span class="hero-eyebrow">Executive brief · {period}</span>'
         f'<h2>{headline}</h2><p>{subline}</p></div>'
-        f'<div class="hero-badge"><strong>{gap_stars:+.2f} ★</strong><span>vs prior month</span></div>'
+        f'<div class="hero-badge"><strong>{rounded_gap:+.2f} ★</strong><span>vs prior month</span></div>'
         f'</section>'
     )
 
@@ -134,7 +140,10 @@ def comparison(b, label):
         s += f'<div class="legendrow"><span><i style="background:{ink}"></i>{name}</span><span>{int(n):,} orders</span><b>{v}</b></div>'
     if b[4] is not None and b[5] is not None:
         gap = b[5] - b[4]
-        txt = f'Late orders rated {abs(gap):.2f} ★ ' + ('lower' if gap >= 0 else 'higher')
+        if round(gap, 2) == 0:
+            txt = 'Late and on-time orders had similar average ratings'
+        else:
+            txt = f'Late orders rated {abs(gap):.2f} ★ ' + ('lower' if gap > 0 else 'higher')
         s += f'<div class="gapnote">{txt}</div>'
     markup(s + '</div></section>')
 
@@ -146,7 +155,7 @@ def regions(states):
         pct = 100 * l / n if n else 0
         bar_cls = 'latehigh' if pct >= 25 else 'latebar'
         rows += (
-            f'<tr><td><b>{c}</b></td><td>{n:,.0f}</td><td>{l:,.0f}</td>'
+            f'<tr><td><b>{html.escape(str(c))}</b></td><td>{n:,.0f}</td><td>{l:,.0f}</td>'
             f'<td><span class="tinybar"><i class="{bar_cls}" style="width:{min(100, pct):.1f}%"></i></span>{pct:.1f}%</td>'
             f'<td>{r:.2f}</td></tr>'
         )
@@ -164,7 +173,7 @@ def insight(b, headline):
         gap = b[5] - b[4]
         msg = (
             f'Late deliveries averaged {abs(gap):.2f} stars ' + ('below' if gap > 0 else 'above') + ' on-time deliveries.'
-            if abs(gap) > 0.005
+            if round(gap, 2) != 0
             else 'Both groups had similar average ratings.'
         )
     else:
@@ -176,13 +185,147 @@ def insight(b, headline):
     )
 
 
-def workflow_cards():
+def ai_hero(period, headline, subline, gap_stars, order_count, state_count, engine):
+    rounded_gap = round(gap_stars, 2)
+    if rounded_gap == 0:
+        rounded_gap = 0.0
+    tone = 'drop' if rounded_gap < 0 else 'gain' if rounded_gap > 0 else 'flat'
+    markup(
+        f'<section class="hero {tone}">'
+        f'<div><span class="hero-eyebrow">AI analyst · Google Gemini</span>'
+        f'<h2>{html.escape(headline)}</h2><p>{html.escape(subline)}</p>'
+        f'<div class="ai-pills">'
+        f'<span class="ai-pill"><i></i>Aggregate only</span>'
+        f'<span class="ai-pill">No order IDs or PII</span>'
+        f'<span class="ai-pill">{order_count:,} orders · {state_count} states</span>'
+        f'<span class="ai-pill">Source: {html.escape(engine)}</span>'
+        f'</div></div>'
+        f'<div class="hero-badge"><strong>{rounded_gap:+.2f} ★</strong><span>{html.escape(period)}</span></div>'
+        f'</section>'
+    )
+
+
+def ai_stage_heading(title, subtitle, compact=False):
+    cls = 'ai-stage-head compact' if compact else 'ai-stage-head'
+    markup(
+        f'<div class="{cls}">'
+        f'<h2>{html.escape(title)}</h2>'
+        f'<p>{html.escape(subtitle)}</p>'
+        f'</div>'
+    )
+
+
+def ai_composer_note(engine, order_count, state_count):
+    markup(
+        '<div class="ai-composer-note">'
+        f'<span><i></i>Aggregate metrics only</span>'
+        f'<span>·</span><span>No order IDs or PII</span>'
+        f'<span>·</span><span>{order_count:,} orders · {state_count} states · {html.escape(engine)}</span>'
+        '</div>'
+    )
+
+
+def ai_context_card(selected_label, b, prev_month, top_state, engine):
+    late_rate = (100 * b[3] / b[1]) if b[1] else 0.0
+    gap = (b[5] - b[4]) if None not in (b[4], b[5]) else None
+    gap_txt = f'{gap:.2f} ★' if gap is not None else 'N/A'
+    gap_sub = 'on-time minus late' if gap is not None else 'need both groups'
+    top_txt = f'{html.escape(str(top_state[0]))}' if top_state else '—'
+    top_sub = f'{int(top_state[3]):,} late ({100 * top_state[3] / top_state[1]:.1f}%)' if top_state and top_state[1] else 'no late orders'
+    delta_stars = round(b[2] - prev_month[2], 2)
+    if delta_stars == 0:
+        delta_stars = 0.0
+    markup(
+        '<section class="surface ai-ctx">'
+        '<div class="charttitle">Live context sent to AI</div>'
+        f'<div class="muted">{html.escape(selected_label)} · grounded in {html.escape(engine)}</div>'
+        '<div class="ai-ctx-grid">'
+        f'<div class="ai-ctx-item"><span>Avg rating</span><strong>{b[2]:.2f} ★</strong><small>{delta_stars:+.2f} vs prior</small></div>'
+        f'<div class="ai-ctx-item"><span>Late rate</span><strong>{late_rate:.1f}%</strong><small>{int(b[3]):,} of {int(b[1]):,}</small></div>'
+        f'<div class="ai-ctx-item"><span>Rating gap</span><strong>{gap_txt}</strong><small>{gap_sub}</small></div>'
+        f'<div class="ai-ctx-item"><span>Top late state</span><strong>{top_txt}</strong><small>{top_sub}</small></div>'
+        '</div>'
+        '</section>'
+    )
+
+
+def ai_brief_card(period, text, model, engine):
+    labels = ['Findings', 'Possible explanation', 'Limitations', 'One measurable next step', 'Next step']
+    sections = []
+    current_title = None
+    current_lines = []
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        matched = None
+        for lbl in labels:
+            if line.lower().startswith(lbl.lower() + ':'):
+                matched = (lbl, line[len(lbl) + 1 :].strip())
+                break
+        if matched:
+            if current_title is not None or current_lines:
+                sections.append((current_title, ' '.join(current_lines)))
+            current_title, rest = matched
+            current_lines = [rest] if rest else []
+        else:
+            current_lines.append(line)
+    if current_title is not None or current_lines:
+        sections.append((current_title, ' '.join(current_lines)))
+
+    if len(sections) >= 2 and all(t for t, _ in sections):
+        body = ''.join(
+            f'<div class="ai-brief-sec"><span>{html.escape(t)}</span><p>{html.escape(c)}</p></div>'
+            for t, c in sections
+        )
+    else:
+        body = f'<div class="response">{html.escape(text)}</div>'
+
+    markup(
+        '<section class="ai-brief-card">'
+        '<div class="ai-brief-head">'
+        '<div><span class="flag">Executive brief</span><h3>AI investigation summary</h3></div>'
+        f'<span class="ai-period-tag">{html.escape(period)}</span>'
+        '</div>'
+        f'{body}'
+        f'<div class="ai-meta"><span>Model: {html.escape(model)}</span><span>Engine: {html.escape(engine)}</span><span>Aggregate data only</span></div>'
+        '</section>'
+    )
+
+
+def ai_message(item):
+    markup(
+        '<div class="ai-turn">'
+        f'<div class="ai-msg-user"><span class="ai-role">You</span><p>{html.escape(item["q"])}</p></div>'
+        '<div class="ai-msg-bot">'
+        '<div class="ai-bot-head"><span class="ai-role bot">WhyDrop AI</span>'
+        f'<span class="ai-meta-pill">{html.escape(item["mode"])}</span>'
+        f'<span class="ai-time">{html.escape(item["time"])}</span></div>'
+        f'<div class="response">{html.escape(item["a"])}</div>'
+        f'<div class="ai-meta"><span>{html.escape(item["model"])}</span><span>{html.escape(item["engine"])}</span></div>'
+        '</div></div>'
+    )
+
+
+def ai_empty_state():
+    markup(
+        '<div class="ai-empty">'
+        '<div class="ai-empty-icon">✦</div>'
+        '<strong>Start an investigation</strong>'
+        '<p>Pick a suggested prompt above, type your own question, or generate a structured executive brief backed by verified monthly and state aggregates.</p>'
+        '</div>'
+    )
+
+
+def workflow_cards(total_orders=None, engine=None):
+    orders_text = f'{total_orders:,} orders' if total_orders is not None else 'your order history'
+    engine_text = f'verified {engine} metrics' if engine else 'verified warehouse metrics'
     markup(
         '<div class="workflow-head">Guided investigation workflow</div>'
         '<div class="workflow-grid">'
-        '<div class="wf-card"><span>01</span><strong>Inspect delay impact</strong><p>Compare monthly ratings and late-order trends across 52k+ orders.</p></div>'
+        f'<div class="wf-card"><span>01</span><strong>Inspect delay impact</strong><p>Compare monthly ratings and late-order trends across {orders_text}.</p></div>'
         '<div class="wf-card"><span>02</span><strong>Review regional hotspots</strong><p>Find the states with the highest late counts and lowest star averages.</p></div>'
         '<div class="wf-card"><span>03</span><strong>Simulate recovery</strong><p>Test how improving on-time delivery could lift your overall rating.</p></div>'
-        '<div class="wf-card"><span>04</span><strong>Brief stakeholders</strong><p>Generate concise AI recommendations backed by verified cloud metrics.</p></div>'
+        f'<div class="wf-card"><span>04</span><strong>Brief stakeholders</strong><p>Generate concise AI recommendations backed by {html.escape(engine_text)}.</p></div>'
         '</div>'
     )

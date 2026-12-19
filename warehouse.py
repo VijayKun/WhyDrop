@@ -5,15 +5,22 @@ from decimal import Decimal
 from getpass import getpass
 ROOT=Path(__file__).parent
 db=None
+default=None
+preview=False
 lock=threading.RLock()
 local=False
 columns='order_id,purchase_date,state,payment_brl,late,rating'
 def validate(raw):
     if len(raw)>12000000:raise ValueError('12 MB maximum')
-    reader=csv.reader(io.StringIO(raw.decode('utf-8-sig')),strict=True)
+    try:
+        text=raw.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        raise ValueError('File must be UTF-8 encoded CSV.')
+    reader=csv.reader(io.StringIO(text,newline=''),strict=True)
     if next(reader,[])!=columns.split(','):raise ValueError('Use the six sample headers in the same order.')
     rows=[];ids=set()
     for i,row in enumerate(reader,2):
+        if not row or all(cell=='' for cell in row):continue
         try:
             k,d,state,amount,l,r=row
             if not re.fullmatch('[A-Za-z0-9_-]{1,64}',k) or k in ids or not re.fullmatch('[A-Z]{2}',state):raise ValueError()
@@ -27,28 +34,33 @@ def upload(raw,demo=False,connection=None):
     rows=validate(raw)
     table=('OLIST_' if demo else 'IMPORT_')+hashlib.sha256(raw).hexdigest()[:12].upper()
     with lock:
-        cur=(connection if connection is not None else db).cursor()
-        ddl=' (order_id VARCHAR,purchase_date VARCHAR,state VARCHAR,payment_brl DECIMAL(14,2),late INT,rating INT)'
-        if local and connection is None:
-            cur.execute('CREATE TABLE IF NOT EXISTS '+table+ddl)
-            if not cur.execute('SELECT COUNT(*) FROM '+table).fetchone()[0]:
-                cur.executemany('INSERT INTO '+table+' VALUES (?,?,?,?,?,?)',rows)
-        else:
-            cur.execute(('CREATE TRANSIENT TABLE IF NOT EXISTS ' if demo else 'CREATE TEMPORARY TABLE IF NOT EXISTS ')+table+ddl)
-            count=cur.execute('SELECT COUNT(*) FROM '+table).fetchone()[0]
-            if count==0:
-                cur.execute('BEGIN')
-                try:
-                    for i in range(0,len(rows),6500):
-                        cur.execute('INSERT INTO '+table+' SELECT value[0]::VARCHAR,value[1]::VARCHAR,value[2]::VARCHAR,value[3]::NUMBER(14,2),value[4]::INT,value[5]::INT FROM TABLE(FLATTEN(INPUT=>PARSE_JSON(?)))',(json.dumps(rows[i:i+6500]),))
-                    cur.execute('COMMIT')
-                except Exception:
-                    cur.execute('ROLLBACK')
-                    raise
-        check=cur.execute('SELECT COUNT(*), COUNT(DISTINCT order_id) FROM '+table).fetchone()
-        if tuple(check)!=(len(rows),len(rows)):raise RuntimeError('Row count mismatch')
-        print('Verified',table,check,flush=True)
-        return table
+        conn=connection if connection is not None else db
+        cur=conn.cursor()
+        try:
+            ddl=' (order_id VARCHAR,purchase_date VARCHAR,state VARCHAR,payment_brl DECIMAL(14,2),late INT,rating INT)'
+            if local and connection is None:
+                cur.execute('CREATE TABLE IF NOT EXISTS '+table+ddl)
+                if not cur.execute('SELECT COUNT(*) FROM '+table).fetchone()[0]:
+                    cur.executemany('INSERT INTO '+table+' VALUES (?,?,?,?,?,?)',rows)
+                    conn.commit()
+            else:
+                cur.execute(('CREATE TRANSIENT TABLE IF NOT EXISTS ' if demo else 'CREATE TEMPORARY TABLE IF NOT EXISTS ')+table+ddl)
+                count=cur.execute('SELECT COUNT(*) FROM '+table).fetchone()[0]
+                if count==0:
+                    cur.execute('BEGIN')
+                    try:
+                        for i in range(0,len(rows),6500):
+                            cur.execute('INSERT INTO '+table+' SELECT value[0]::VARCHAR,value[1]::VARCHAR,value[2]::VARCHAR,value[3]::NUMBER(14,2),value[4]::INT,value[5]::INT FROM TABLE(FLATTEN(INPUT=>PARSE_JSON(?)))',(json.dumps(rows[i:i+6500]),))
+                        cur.execute('COMMIT')
+                    except Exception:
+                        cur.execute('ROLLBACK')
+                        raise
+            check=cur.execute('SELECT COUNT(*), COUNT(DISTINCT order_id) FROM '+table).fetchone()
+            if tuple(check)!=(len(rows),len(rows)):raise RuntimeError('Row count mismatch')
+            print('Verified',table,check,flush=True)
+            return table
+        finally:
+            cur.close()
 def start():
     global db,local,default
     os.chdir(ROOT)

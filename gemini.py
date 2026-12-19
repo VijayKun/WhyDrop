@@ -9,6 +9,8 @@ def api_key():
         return os.environ['GEMINI_API_KEY']
     if os.name == 'nt':
         import gemkey
+        if not gemkey.path.exists():
+            raise RuntimeError('Gemini key missing')
         return gemkey.key()
     raise RuntimeError('Gemini key missing')
 
@@ -30,16 +32,18 @@ def ask(city, q, ctx):
             'contents': [{'parts': [{'text': json.dumps(ctx, ensure_ascii=False)}, {'text': q}]}],
         }
     ).encode()
+    key = api_key()
     models = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-2.5-flash']
     last_err = None
     for idx, model in enumerate(models):
         req = Request(
             'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent',
             data=body,
-            headers={'Content-Type': 'application/json', 'x-goog-api-key': api_key()},
+            headers={'Content-Type': 'application/json', 'x-goog-api-key': key},
         )
         try:
-            result = json.load(urlopen(req, timeout=30))
+            with urlopen(req, timeout=30) as resp:
+                result = json.load(resp)
             candidates = result.get('candidates') or []
             parts = candidates[0].get('content', {}).get('parts', []) if candidates else []
             answer = ''.join(p.get('text', '') for p in parts if not p.get('thought')).strip()
@@ -47,10 +51,11 @@ def ask(city, q, ctx):
                 raise ValueError('Empty response from ' + model)
             return {'answer': answer, 'model': model}
         except HTTPError as e:
+            e.close()
             last_err = RuntimeError(f'Gemini HTTP {e.code} on {model}')
             if idx == len(models) - 1 or e.code not in (400, 404, 429, 500, 503):
                 raise last_err
-        except (URLError, TimeoutError, ValueError) as e:
+        except (URLError, TimeoutError, ValueError, json.JSONDecodeError) as e:
             last_err = RuntimeError(f'Gemini error on {model}: {type(e).__name__}')
             if idx == len(models) - 1:
                 raise last_err
