@@ -103,7 +103,18 @@ if page == 'Upload your data':
         if file is not None:
             ss['uploaded_csv_raw'] = file.getvalue()
             ss['uploaded_csv_name'] = file.name
-        raw = file.getvalue() if file is not None else ss.get('uploaded_csv_raw', b'')
+        with st.expander('Or paste CSV data directly'):
+            pasted = st.text_area(
+                'Paste CSV rows',
+                height=120,
+                placeholder='order_id,purchase_date,state,payment_brl,late,rating\nA1,2025-01-03,SP,120.00,0,5\nB1,2025-02-11,RJ,110.00,1,2',
+                label_visibility='collapsed',
+                key='whydrop_csv_paste',
+            )
+            if pasted.strip():
+                ss['uploaded_csv_raw'] = pasted.strip().encode('utf-8')
+                ss['uploaded_csv_name'] = 'Pasted CSV'
+        raw = file.getvalue() if file is not None else (pasted.strip().encode('utf-8') if pasted.strip() else ss.get('uploaded_csv_raw', b''))
         if raw:
             try:
                 if len(raw) > 3000000:
