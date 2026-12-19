@@ -5,7 +5,7 @@ import json,base64,html
 from pathlib import Path
 from datetime import datetime
 st.set_page_config(page_title='WhyDrop | Olist',page_icon='📉',layout='wide',initial_sidebar_state='expanded')
-ridge=base64.b64encode(Path('ridge.svg').read_bytes()).decode()
+ridge=base64.b64encode((w.ROOT/'ridge.svg').read_bytes()).decode()
 st.markdown("""<style>
 header[data-testid=stHeader]{background:transparent;height:2.4rem}
 .stMainBlockContainer{max-width:1460px;padding:2.4rem 3.5% 3rem}
@@ -29,23 +29,28 @@ h1,h2,h3{letter-spacing:-.7px}
 </style>""",unsafe_allow_html=True)
 ss=st.session_state
 if 'table' not in ss:ss.table=w.default
-engine='SQLite · offline' if w.local else 'Snowflake'
+preview=getattr(w,'preview',False)
+engine='SQLite · public preview' if preview else 'SQLite · offline' if w.local else 'Snowflake'
 with st.sidebar:
     st.markdown('<div class="brand"><span>◈</span> WhyDrop</div>',unsafe_allow_html=True)
     st.caption('DATA WORKSPACE')
     st.markdown('**'+engine+'**')
     demo=ss.table==w.default
     st.caption('Olist  /  Brazil  ·  2018' if demo else 'Uploaded orders')
-    with st.expander('Import CSV'):
-        st.caption('Unique order ID, YYYY-MM-DD, two-letter state, BRL amount, late flag 0 or 1, rating 1–5. Include two months or more.')
-        st.download_button('Sample CSV',Path('example_olist.csv').read_bytes(),'sample.csv')
-        file=st.file_uploader('Orders · 12 MB max',type='csv')
-        st.caption('Local processing only.' if w.local else 'Uploads to a temporary Snowflake table for this server session. Use non-sensitive data.')
-        if st.button('Load orders',disabled=file is None):
-            try:ss.table=w.upload(file.getvalue())
-            except Exception as e:st.error(str(e) if isinstance(e,ValueError) else 'Import failed. Check file format and connection.')
-            else:st.rerun()
-    if not demo and st.button('Restore Olist'):ss.table=w.default;st.rerun()
+    if preview:
+        st.caption('Read-only demo · bundled Olist data')
+        st.link_button('Run with Snowflake', 'https://github.com/VijayKun/WhyDrop#run-with-snowflake')
+    else:
+        with st.expander('Import CSV'):
+            st.caption('Unique order ID, YYYY-MM-DD, two-letter state, BRL amount, late flag 0 or 1, rating 1–5. Include two months or more.')
+            st.download_button('Sample CSV',Path('example_olist.csv').read_bytes(),'sample.csv')
+            file=st.file_uploader('Orders · 12 MB max',type='csv')
+            st.caption('Local processing only.' if w.local else 'Uploads to a temporary Snowflake table for this server session. Use non-sensitive data.')
+            if st.button('Load orders',disabled=file is None):
+                try:ss.table=w.upload(file.getvalue())
+                except Exception as e:st.error(str(e) if isinstance(e,ValueError) else 'Import failed. Check file format and connection.')
+                else:st.rerun()
+        if not demo and st.button('Restore Olist'):ss.table=w.default;st.rerun()
 t=ss.table
 traces=[]
 @st.cache_data(ttl=900,show_spinner=False)
@@ -134,27 +139,31 @@ with sim:
         st.caption('Assumes moved orders receive the observed on-time average. Order volume and all other ratings stay fixed. This scenario is not a causal forecast.')
         st.download_button('Save scenario',f'{period}\n{n} late orders shifted. Projected rating {projected:.3f}. Assumes the observed on-time average.', 'scenario.txt')
 with ai:
-    st.markdown('#### Investigate with Gemini')
-    st.caption('Only the question, monthly statistics and state summaries go to Google Gemini. No order IDs. AI responses can contain errors.')
-    consent=demo or st.checkbox('Send this imported dataset’s aggregate summaries to Google for this request.')
-    key=t+selected
-    question=st.text_input('Ask about these orders',placeholder='How did late orders compare with on-time orders in March?',max_chars=500)
-    x,y=st.columns(2)
-    gen=x.button('Generate AI report',type='primary',disabled=not consent)
-    chat=y.button('Ask WhyDrop',disabled=not (question.strip() and consent))
-    if gen or chat:
-        prompt='Write a short executive investigation with Findings, Possible explanation, Limitations, and One measurable next step. Compare the two selected months and quantify the late and on-time rating gap. Use under 140 words.' if gen else question
-        facts=dict(periodLabels=period,source=engine,columns=['month','reviewed orders','average stars','late count','late stars','on-time stars','1-2 star count','payments BRL','change in stars'],months=months,selected=selected,stateColumns=['state','orders','stars','late count','low reviews'],currentStates=states)
-        with st.spinner('Examining the query results…'):
-            try:
-                from gemini import ask
-                result=ask('Brazil',prompt,facts)
-                ss[key+('report' if gen else 'chat')]=result['answer']+'\n\n'+result['model']+' · '+engine
-            except Exception as e:st.warning('Gemini unavailable. Check the key or quota. The SQL findings remain available.')
-    if key+'chat' in ss:st.text(ss[key+'chat'])
-    if key+'report' in ss:
-        st.text(ss[key+'report'])
-        st.download_button('Download report',period+'\n'+ss[key+'report'],'WhyDrop-report.txt')
+    if preview:
+        st.info('This preview uses the public dataset. Run the full app for Gemini reports, chat and CSV imports.')
+        st.write(f'{headline}. Of {int(b[1]):,} reviewed orders, {int(b[3]):,} arrived late. Average ratings were {stars(b[4])} for late deliveries and {stars(b[5])} for on-time deliveries.')
+    else:
+        st.markdown('#### Investigate with Gemini')
+        st.caption('Only the question, monthly statistics and state summaries go to Google Gemini. No order IDs. AI responses can contain errors.')
+        consent=demo or st.checkbox('Send this imported dataset’s aggregate summaries to Google for this request.')
+        key=t+selected
+        question=st.text_input('Ask about these orders',placeholder='How did late orders compare with on-time orders in March?',max_chars=500)
+        x,y=st.columns(2)
+        gen=x.button('Generate AI report',type='primary',disabled=not consent)
+        chat=y.button('Ask WhyDrop',disabled=not (question.strip() and consent))
+        if gen or chat:
+            prompt='Write a short executive investigation with Findings, Possible explanation, Limitations, and One measurable next step. Compare the two selected months and quantify the late and on-time rating gap. Use under 140 words.' if gen else question
+            facts=dict(periodLabels=period,source=engine,columns=['month','reviewed orders','average stars','late count','late stars','on-time stars','1-2 star count','payments BRL','change in stars'],months=months,selected=selected,stateColumns=['state','orders','stars','late count','low reviews'],currentStates=states)
+            with st.spinner('Examining the query results…'):
+                try:
+                    from gemini import ask
+                    result=ask('Brazil',prompt,facts)
+                    ss[key+('report' if gen else 'chat')]=result['answer']+'\n\n'+result['model']+' · '+engine
+                except Exception as e:st.warning('Gemini unavailable. Check the key or quota. The SQL findings remain available.')
+        if key+'chat' in ss:st.text(ss[key+'chat'])
+        if key+'report' in ss:
+            st.text(ss[key+'report'])
+            st.download_button('Download report',period+'\n'+ss[key+'report'],'WhyDrop-report.txt')
 with proof:
     st.markdown('#### Orders by state')
     st.dataframe(pd.DataFrame(states,columns=['State','Orders','Stars','Late','Low ratings']),hide_index=True,width='stretch')

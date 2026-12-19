@@ -9,3 +9,4 @@ connections.toml
 __pycache__/
 .venv/
 *.zip
+.vercel/

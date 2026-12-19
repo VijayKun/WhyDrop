@@ -6,12 +6,16 @@ Built by Team FrostByte for DrishtiConn at MITS Gwalior.
 
 ![WhyDrop running with Snowflake](preview.png)
 
+## Vercel preview
+
+The ASGI entrypoint in app.py runs the Streamlit UI with a read-only Olist snapshot in SQLite. Use Fluid compute for WebSockets. This preview uses no private credentials. For live Snowflake queries, uploads and Gemini, use the local launcher below.
+
 ## Run locally
 
 Use Python 3.12–3.14 in a virtual environment. The demo works without credentials.
 
 ```sh
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-local.txt
 python launch.py --offline
 ```
 
