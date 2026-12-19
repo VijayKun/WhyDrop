@@ -78,7 +78,7 @@ def start():
     cli.main()
 
 
-def service()::
+def service():
     import base64
     import snowflake.connector
     cfg=json.loads(os.environ['WHYDROP_SNOWFLAKE'])
@@ -94,3 +94,4 @@ def allowed(action,limit):
         if len(hits)>=limit:return False
         _hits[action]=hits+[now]
         return True
+
