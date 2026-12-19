@@ -32,6 +32,10 @@ ss=st.session_state
 if 'table' not in ss:ss.table=w.default
 hosted=getattr(w,'preview',False)
 expected=os.getenv('WHYDROP_JUDGE_CODE','')
+def download(label,content,filename):
+    if not hosted:return st.download_button(label,content,filename)
+    payload=base64.b64encode(content if isinstance(content,bytes) else content.encode()).decode()
+    st.markdown(f'<a download="{filename}" href="data:application/octet-stream;base64,{payload}">{label}</a>',unsafe_allow_html=True)
 with st.sidebar:
     st.markdown('<div class="brand"><span>◈</span> WhyDrop</div>',unsafe_allow_html=True)
     if hosted and expected and os.getenv('WHYDROP_SNOWFLAKE'):
@@ -43,6 +47,7 @@ with st.sidebar:
                         try:
                             with st.spinner('Connecting to Snowflake…'):
                                 ss.live_db=w.service()
+                                st.rerun()
                         except Exception:
                             st.error('Snowflake connection failed. Check service access.')
                     else:st.error('Incorrect judge code.')
@@ -63,13 +68,34 @@ with st.sidebar:
     else:
         with st.expander('Import CSV'):
             st.caption('Unique order ID, YYYY-MM-DD, two-letter state, BRL amount, late flag 0 or 1, rating 1–5. Include two months or more.')
-            st.download_button('Sample CSV',(w.ROOT/'example_olist.csv').read_bytes(),'sample.csv')
-            file=st.file_uploader('Orders · 3 MB max' if hosted else 'Orders · 12 MB max',type='csv')
+            download('Sample CSV',(w.ROOT/'example_olist.csv').read_bytes(),'sample.csv')
+            if hosted:
+                chooser=st.components.v2.component("judge_orders",
+                    html='<input type="file" accept=".csv,text/csv" aria-label="Orders CSV" style="width:100%"><div role="status"></div>',
+                    js="""export default function({parentElement,setStateValue}) {
+                        const input=parentElement.querySelector('input');
+                        input.onchange=async()=>{
+                            const f=input.files[0];
+                            const status=parentElement.querySelector('div');
+                            if (!f || f.size>3000000) {
+                                status.textContent='Choose a CSV up to 3 MB.';
+                                setStateValue('csv','');return;
+                            }
+                            setStateValue('csv',await f.text());
+                        };
+                    }""")
+                st.caption("Orders CSV · 3 MB max")
+                result=chooser(key="orders_input",on_csv_change=lambda:None)
+                raw=(getattr(result,"csv",None) or "").encode()
+                if raw:st.caption(f"{len(raw):,} bytes ready")
+            else:
+                file=st.file_uploader('Orders · 12 MB max',type='csv')
+                raw=file.getvalue() if file else None
             st.caption('Local processing only.' if engine.startswith("SQLite") else 'Uploads to a temporary Snowflake table for this server session. Use non-sensitive data.')
-            if st.button('Load orders',disabled=file is None):
+            if st.button('Load orders',disabled=not raw):
                 try:
-                    if hosted and file.size>3000000:raise ValueError('Use up to 3 MB.')
-                    ss.table=w.upload(file.getvalue(),connection=ss.get('live_db'))
+                    if hosted and len(raw)>3000000:raise ValueError('Use up to 3 MB.')
+                    ss.table=w.upload(raw,connection=ss.get('live_db'))
                 except Exception as e:st.error(str(e) if isinstance(e,ValueError) else 'Import failed. Check file format and connection.')
                 else:st.rerun()
         if not demo and st.button('Restore Olist'):ss.table=w.default;st.rerun()
@@ -164,7 +190,7 @@ with sim:
         st.markdown(f'<div class="panel">Projected average rating　 /　{label(selected)}<br><b>{projected:.2f} ★</b>　{projected-b[2]:+.2f} stars · {n:,} orders moved</div>',unsafe_allow_html=True)
         st.write(f'Current average + ({n:,} ÷ {int(b[1]):,}) × ({b[5]:.2f} − {b[4]:.2f})')
         st.caption('Assumes moved orders receive the observed on-time average. Order volume and all other ratings stay fixed. This scenario is not a causal forecast.')
-        st.download_button('Save scenario',f'{period}\n{n} late orders shifted. Projected rating {projected:.3f}. Assumes the observed on-time average.', 'scenario.txt')
+        download('Save scenario',f'{period}\n{n} late orders shifted. Projected rating {projected:.3f}. Assumes the observed on-time average.', 'scenario.txt')
 with ai:
     if preview:
         st.info('This preview uses the public dataset. Enter the judge code in the sidebar for Snowflake, Gemini and CSV imports.')
@@ -196,7 +222,7 @@ with ai:
         if key+'chat' in ss:st.text(ss[key+'chat'])
         if key+'report' in ss:
             st.text(ss[key+'report'])
-            st.download_button('Download report',period+'\n'+ss[key+'report'],'WhyDrop-report.txt')
+            download('Download report',period+'\n'+ss[key+'report'],'WhyDrop-report.txt')
 with proof:
     st.markdown('#### Orders by state')
     st.dataframe(pd.DataFrame(states,columns=['State','Orders','Stars','Late','Low ratings']),hide_index=True,width='stretch')
