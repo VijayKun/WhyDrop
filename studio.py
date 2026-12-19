@@ -94,8 +94,16 @@ if page == 'Upload your data':
     with up_left:
         st.markdown('#### Upload & submit orders CSV')
         st.caption('UTF-8 CSV · Maximum 3 MB enforced · Non-sensitive order records only.')
-        file = st.file_uploader('Drag and drop your orders CSV here', type='csv', label_visibility='collapsed')
-        raw = file.getvalue() if file else b''
+        file = st.file_uploader(
+            'Drag and drop your orders CSV here',
+            type='csv',
+            label_visibility='collapsed',
+            key='whydrop_csv_uploader',
+        )
+        if file is not None:
+            ss['uploaded_csv_raw'] = file.getvalue()
+            ss['uploaded_csv_name'] = file.name
+        raw = file.getvalue() if file is not None else ss.get('uploaded_csv_raw', b'')
         if raw:
             try:
                 if len(raw) > 3000000:
@@ -107,9 +115,10 @@ if page == 'Upload your data':
             st.error(validation_error)
         if valid_rows is not None:
             month_count = len({r[1][:7] for r in valid_rows})
-            ui.markup(f'<div class="upload-ok">✓ Verified {len(valid_rows):,} unique orders across {month_count} months — ready to analyze!</div>')
-        else:
-            st.caption('Choose a valid CSV file above, then click **Submit & analyze data**.')
+            fname = html.escape(ss.get('uploaded_csv_name', 'Uploaded file'))
+            ui.markup(f'<div class="upload-ok">✓ {fname}: verified {len(valid_rows):,} unique orders across {month_count} months — ready to analyze!</div>')
+        elif not validation_error:
+            st.caption('Select a CSV file above, then click **Submit & analyze data**.')
         submit_btn = st.button(
             'Submit & analyze data',
             icon=':material/analytics:',
@@ -117,8 +126,10 @@ if page == 'Upload your data':
             width='stretch',
         )
         if submit_btn:
-            if valid_rows is None:
-                st.warning('Please upload a valid CSV file above first — or click "Try instantly with sample dataset" below.')
+            if validation_error:
+                st.error(f'Fix the CSV before submitting: {validation_error}')
+            elif valid_rows is None:
+                st.warning('No CSV file detected yet. Choose a file with the Upload button above — or click "Try instantly with sample dataset" below.')
             else:
                 try:
                     if hosted and not w.allowed('imports', 12):
@@ -128,6 +139,8 @@ if page == 'Upload your data':
                 except Exception as e:
                     st.error(str(e) if isinstance(e, ValueError) else 'Could not load the file. Check the connection and retry.')
                 else:
+                    ss.pop('uploaded_csv_raw', None)
+                    ss.pop('uploaded_csv_name', None)
                     ss.page = 'Overview'
                     st.rerun()
         st.write('')

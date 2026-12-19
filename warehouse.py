@@ -17,15 +17,21 @@ def validate(raw):
     except UnicodeDecodeError:
         raise ValueError('File must be UTF-8 encoded CSV.')
     reader=csv.reader(io.StringIO(text,newline=''),strict=True)
-    if next(reader,[])!=columns.split(','):raise ValueError('Use the six sample headers in the same order.')
+    header=[h.strip().lower() for h in next(reader,[])]
+    if header!=columns.split(','):raise ValueError('Expected headers: order_id, purchase_date, state, payment_brl, late, rating.')
+    late_map={'0':0,'1':1,'false':0,'true':1,'no':0,'yes':1}
     rows=[];ids=set()
     for i,row in enumerate(reader,2):
-        if not row or all(cell=='' for cell in row):continue
+        if not row or all(cell.strip()=='' for cell in row):continue
         try:
-            k,d,state,amount,l,r=row
+            k,d,state,amount,l,r=[c.strip() for c in row[:6]]
+            state=state.upper()
+            d=d[:10]
             if not re.fullmatch('[A-Za-z0-9_-]{1,64}',k) or k in ids or not re.fullmatch('[A-Z]{2}',state):raise ValueError()
-            if date.fromisoformat(d).isoformat()!=d or not re.fullmatch(r'[0-9]{1,9}(?:[.][0-9]{1,2})?',amount) or l not in ['0','1'] or r not in '12345' or len(r)!=1:raise ValueError()
-            ids.add(k);rows.append([k,d,state,amount,int(l),int(r)])
+            if date.fromisoformat(d).isoformat()!=d or not re.fullmatch(r'[0-9]{1,9}(?:[.][0-9]{1,2})?',amount):raise ValueError()
+            l_val=late_map.get(l.lower())
+            if l_val is None or r not in '12345' or len(r)!=1:raise ValueError()
+            ids.add(k);rows.append([k,d,state,amount,l_val,int(r)])
         except ValueError:raise ValueError(f'Invalid or duplicate order at line {i}. Check the sample format.')
     if len(set(r[1][:7] for r in rows))<2:raise ValueError('Include at least two months.')
     return rows
