@@ -138,9 +138,8 @@ elif page=='What-if lab':
 elif page=='AI report & chat':
     if preview:
         ui.insight(b,headline)
-        st.info('Read-only preview. Gemini reports, chat and CSV imports are available in the local Snowflake app.')
-        st.link_button('Local setup guide','https://github.com/VijayKun/WhyDrop#run-with-snowflake')
-        st.write(f'{headline}. Of {int(b[1]):,} reviewed orders, {int(b[3]):,} arrived late. Average ratings were {stars(b[4])} for late deliveries and {stars(b[5])} for on-time deliveries.')
+        ui.markup(f'<div class="brief"><h3>Delivery review · {label(selected)}</h3><p>Of {int(b[1]):,} reviewed orders, {int(b[3]):,} arrived late. On-time orders averaged {stars(b[5])} stars and late orders averaged {stars(b[4])}.</p><p><b>Next step</b>　Compare similar routes and sellers before testing a delivery change in the What-if lab.</p></div>')
+        ui.markup('<div class="previewnote"><strong>Read-only preview</strong><p>Open the local Snowflake app for Gemini reports, chat and CSV imports.</p><a href="https://github.com/VijayKun/WhyDrop#run-with-snowflake" target="_blank" rel="noopener">Local setup guide ↗</a></div>')
     else:
         ui.insight(b,headline)
         st.subheader('Investigate with Gemini')
@@ -160,9 +159,9 @@ elif page=='AI report & chat':
                     result=ask('Brazil',prompt,facts)
                     ss[key+('report' if gen else 'chat')]=result['answer']+'\n\n'+result['model']+' · '+engine
                 except Exception as e:st.warning('Gemini unavailable. Check the key or quota. The SQL findings remain available.')
-        if key+'chat' in ss:st.text(ss[key+'chat'])
+        if key+'chat' in ss:ui.markup('<div class="brief response">'+html.escape(ss[key+'chat'])+'</div>')
         if key+'report' in ss:
-            st.text(ss[key+'report'])
+            ui.markup('<div class="brief response">'+html.escape(ss[key+'report'])+'</div>')
             download('Download report',period+'\n'+ss[key+'report'],'WhyDrop-report.txt')
 elif page=='Order evidence':
     st.markdown('#### Orders by state')
@@ -175,6 +174,7 @@ elif page=='SQL explorer':
     st.caption('SQL results are cached for 15 minutes. A query ID links a result to Snowflake Query History.')
     for name,statement,params,qid in traces:
         st.markdown('**'+name+'**')
-        st.code(statement,language='sql')
+        with st.expander('View SQL · '+name):
+            st.code(statement,language='sql')
         st.caption(('Bound month '+params[0]+' · ' if params else '')+(qid or 'Local run'))
 

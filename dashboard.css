@@ -88,3 +88,10 @@ header[data-testid=stHeader]{background:transparent!important;height:2rem}
 .stMain [data-testid=stSelectbox] [data-testid=stWidgetLabel]{background:transparent!important}
 .stMain [data-testid=stSelectbox] [data-testid=stWidgetLabel] *{background:transparent!important}
 @media(max-width:740px){.st-key-trend,.compare,.surface{margin-bottom:14px;min-height:auto}.kpis{margin-bottom:14px}.stMain .subtitle{margin-bottom:10px}}
+.stMain .brief,.stMain .previewnote{background:#fff!important;border:1px solid #d9e3ef;border-radius:14px;padding:20px 24px;margin:14px 0;color:#182f46!important;line-height:1.6}
+.stMain .brief h3{font-size:19px;padding:0 0 10px}
+.stMain .brief p,.stMain .previewnote p{color:#344960!important;margin:6px 0}
+.stMain .previewnote{background:#eaf2fc!important}
+.stMain .previewnote a{display:inline-block;background:#fff!important;color:#075e59!important;padding:8px 14px;border:1px solid #a3c7ce;border-radius:8px;text-decoration:none;margin-top:6px;font-weight:650}
+.stMain .response{white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit}
+.stMain [data-testid=stExpander] summary{background:#fff!important;color:#16273b!important}
