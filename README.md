@@ -2,13 +2,15 @@
 
 **Why did customer ratings fall?** WhyDrop helps ecommerce operations teams compare delivery delays and reviews. The dashboard uses Streamlit, Snowflake SQL and optional Google Gemini reports.
 
-Built by Team FrostByte for DrishtiConn at MITS Gwalior.
+Built by CodeBros for DrishtiConn at MITS Gwalior.
 
-![WhyDrop running with Snowflake](preview.png)
+[Download the CodeBros pitch report](WhyDrop-Pitch.pdf)
+
+![WhyDrop dashboard](preview.png)
 
 ## Live dashboard
 
-[Open WhyDrop](https://whydrop-topaz.vercel.app). The public Streamlit application connects to Snowflake with restricted service credentials. Use Import CSV to preview and load the sample file into a session-specific temporary table. Use only non-sensitive records. Gemini receives aggregate summaries and questions. Production requires server-side WHYDROP_SNOWFLAKE and GEMINI_API_KEY secrets.
+[Open WhyDrop](https://whydrop-topaz.vercel.app). The public Streamlit application connects to Snowflake with restricted service credentials. Use Upload your data to preview and load the sample file into a session-specific temporary table. Use only non-sensitive records. Gemini receives aggregate summaries and questions. Production requires server-side WHYDROP_SNOWFLAKE and GEMINI_API_KEY secrets.
 
 ## Run locally
 

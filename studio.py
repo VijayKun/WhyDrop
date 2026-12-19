@@ -55,7 +55,7 @@ def download(label, content, filename):
 
 def sidebar_footer():
     st.divider()
-    st.markdown('**Team FrostByte**')
+    st.markdown('**CodeBros**')
     st.markdown('[Olist Dataset ↗](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) · [GitHub ↗](https://github.com/VijayKun/WhyDrop)')
 
 
