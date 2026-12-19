@@ -2,7 +2,7 @@
 developmentMode = false
 [theme]
 base = "light"
-primaryColor = "#205FEB"
+primaryColor = "#087c73"
 backgroundColor = "#F6F8FC"
 secondaryBackgroundColor = "#EAF1FC"
 textColor = "#172847"

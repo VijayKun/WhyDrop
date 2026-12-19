@@ -241,7 +241,7 @@ if page == 'Overview':
     if act2.button('Simulate fix', icon=':material/tune:', width='stretch'):
         ss.page = 'What-if lab'
         st.rerun()
-    if act3.button('Ask AI analyst', icon=':material/auto_awesome:', width='stretch'):
+    if act3.button('Ask AI', icon=':material/auto_awesome:', width='stretch'):
         ss.page = 'AI analyst'
         st.rerun()
 
@@ -349,7 +349,7 @@ elif page == 'What-if lab':
             .mark_bar(cornerRadiusEnd=6, height=30)
             .encode(
                 y=alt.Y('Scenario:N', title=None, sort=None),
-                x=alt.X('Stars:Q', scale=alt.Scale(domain=[0, 5]), title='Average rating (out of 5)'),
+                x=alt.X('Stars:Q', scale=alt.Scale(domain=[0, 5.3]), title='Average rating (out of 5)', axis=alt.Axis(values=[0, 1, 2, 3, 4, 5], format='.0f')),
                 color=alt.Color('Color:N', scale=None, legend=None),
                 tooltip=['Scenario', alt.Tooltip('Stars:Q', format='.2f')],
             )
