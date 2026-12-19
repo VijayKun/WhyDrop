@@ -18,11 +18,14 @@ def download(label,content,filename):
     st.markdown(f'<a download="{filename}" href="data:application/octet-stream;base64,{payload}">{label}</a>',unsafe_allow_html=True)
 with st.sidebar:
     ui.logo()
+    filters=st.container()
     if hosted and expected and os.getenv('WHYDROP_SNOWFLAKE'):
         if 'live_db' not in ss:
             with st.form('unlock',clear_on_submit=True):
-                entered=st.text_input('Judge code',type='password',max_chars=64)
-                if st.form_submit_button('Open live demo',type='primary'):
+                st.markdown('**Judge access**')
+                st.caption('Unlock Snowflake queries, CSV imports and Gemini.')
+                entered=st.text_input('Judge code',type='password',max_chars=64,placeholder='Enter code')
+                if st.form_submit_button('Open live demo',type='primary',width='stretch'):
                     if hmac.compare_digest(entered.strip().encode(),expected.encode()):
                         try:
                             with st.spinner('Connecting to Snowflake…'):
@@ -38,14 +41,8 @@ with st.sidebar:
     connected=hosted and 'live_db' in ss
     preview=hosted and not connected
     engine='Snowflake' if connected or not w.local else 'SQLite · public preview' if preview else 'SQLite · offline'
-    st.caption('Data source')
-    st.markdown('**'+engine+'**')
     demo=ss.table==w.default
-    st.caption('Olist  /  Brazil  ·  2018' if demo else 'Uploaded orders')
-    if preview:
-        st.caption('Unlock live queries and AI with your judge code.')
-        st.link_button('Run with Snowflake', 'https://github.com/VijayKun/WhyDrop#run-with-snowflake')
-    else:
+    if not preview:
         with st.expander('Import CSV'):
             st.caption('Unique order ID, YYYY-MM-DD, two-letter state, BRL amount, late flag 0 or 1, rating 1–5. Include two months or more.')
             download('Sample CSV',(w.ROOT/'example_olist.csv').read_bytes(),'sample.csv')
@@ -112,15 +109,14 @@ months=run('Monthly trend',f"""WITH stats AS (
 def clean(rows):return [[float(x) if x is not None and not isinstance(x,str) else x for x in r] for r in rows]
 months=clean(months)
 def label(m):return datetime.strptime(m,'%Y-%m').strftime('%b %Y')
-with st.sidebar:
-    st.divider()
+with filters:
     options=[r[0] for r in months[1:]]
     selected=st.selectbox('Investigation month',options,index=options.index('2018-03') if demo else len(options)-1,format_func=label,key='month'+t)
-    st.caption('Changes use the previous available month.')
+    st.caption('Compared with '+label(months[options.index(selected)][0]))
+with st.sidebar:
     st.divider()
     st.markdown('**Team FrostByte**')
-    st.link_button('Kaggle · Olist ↗','https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce')
-    st.caption('Streamlit  /  '+engine)
+    st.markdown('[Olist dataset ↗](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) · [GitHub ↗](https://github.com/VijayKun/WhyDrop)')
 i=options.index(selected)+1
 a,b=months[i-1:i+1]
 period=label(a[0])+' → '+label(b[0])
@@ -155,7 +151,7 @@ with overview:
               graph.mark_line(point=alt.OverlayMarkDef(size=48,filled=True,fill='white',stroke='#205feb'),color='#205feb',strokeWidth=3)+
               focus.mark_circle(size=130,color='#154cce',opacity=1)+
               focus.mark_text(dy=-17,fontWeight='bold',fontSize=13,color='#154cce').encode(text=alt.Text('Stars:Q',format='.2f')))
-        st.altair_chart(plot.properties(height=195).configure_view(stroke=None).configure_axis(domain=False,ticks=False,gridColor='#e8edf6',labelColor='#50637e',labelPadding=9),width='stretch',theme=None)
+        st.altair_chart(plot.properties(height=205,background='#ffffff').configure_view(stroke=None).configure_axis(domain=False,ticks=False,gridColor='#e8edf6',labelColor='#50637e',labelPadding=9),width='stretch',theme=None)
     with right:
         ui.comparison(b,label(selected))
     st.caption('Seller, product and route may differ across groups. These comparisons cannot establish cause.')

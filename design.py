@@ -67,27 +67,44 @@ def styles():
     @media(max-width:1130px){.spark{width:27%;right:8px}.kpi{padding:14px 12px}.metrichead{font-size:13px}.kpis{gap:9px}}
     @media(max-width:980px){.kpis{grid-template-columns:1fr 1fr}.waves{width:40%}.banner .detail{max-width:73%}}
     @media(max-width:620px){.banner{margin:18px 0 16px}.kpis{margin-bottom:12px}.banner,.panel{padding:18px}.banner .detail{max-width:100%}.waves{opacity:.12;width:50%}.wdrow h1{font-size:23px}.value{font-size:23px}.spark{width:30%;bottom:12px}.metrichead{font-size:12px;gap:4px}.metrichead img{width:15px}.stMainBlockContainer{padding:3rem 14px 2rem}.change{font-size:11px}}
+    .stApp,.stMain{background:#f5f7fb!important;color:var(--ink)!important;color-scheme:light}
+    .stApp [data-testid=stSidebar]{color:var(--ink)!important;background:white!important}
+    .stApp [data-testid=stSidebar] :is(label,p,strong,h3),.compare .wdrow,.charttitle,.stApp [data-testid=stText]{color:var(--ink)}
+    .stApp [data-testid=stSidebar] [data-testid=stCaptionContainer] p,.stMain [data-testid=stCaptionContainer] p{color:#52637b!important;opacity:1}
+    .stApp [data-testid=stSidebar] :is([data-baseweb=input],[data-baseweb=base-input],[data-baseweb=select]>div,input){background-color:#fff!important;color:var(--ink)!important}
+    .stApp [data-testid=stSidebar] :is([data-baseweb=input],[data-baseweb=select]>div){border:1px solid #cbd6e6}
+    .stApp [data-testid=stFormSubmitButton] button{background:#1859de!important;color:white!important;border:0}
+    .stApp [data-testid=stFormSubmitButton] button p{color:white!important}
+    .stApp [data-testid=stSidebar] a{color:#1f55b8;font-size:14px}
+    .stApp [data-testid=stSidebar] [data-testid=stSidebarUserContent]{padding-top:0.5rem}
+    .stApp [data-testid=stSidebar] [data-testid=stForm]{background:#f6f8fc;border-color:#dfe6f0}
+    .stApp [role=tab]{color:#405470!important}
+    .stApp [role=tab][aria-selected=true]{color:#1758d6!important}
+    .stApp [data-baseweb=tab-highlight]{background-color:#1758d6!important}
+    .stApp [data-baseweb=tab-border]{background:#dce4ef!important}
+    .banner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 28px;background:#112e5a}
+    .banner .detail{max-width:100%;color:#e0ebff}
+    .score{padding:2px 24px;text-align:center;color:#dae9ff;font-size:14px}
+    .score strong{font-size:24px;color:white}
+    .star{font:36px/1.3 Arial;display:inline-block;position:relative;color:#49658c;margin:0 2px}
+    .star i{display:block;position:absolute;overflow:hidden;color:#ffce64;font-style:normal}
+    .compare{min-height:300px}
+    .wdrow h1{font-weight:700}
+    .stMainBlockContainer{padding-top:2rem}
+    @media(max-width:1070px){.score{padding:0}.star{font-size:26px}}
+    @media(max-width:740px){.banner{flex-direction:column;align-items:flex-start;padding:18px;gap:10px}.score{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.star{font-size:21px}.score strong{font-size:18px}.score{font-size:12px}.stMainBlockContainer{padding-top:3rem}}
     </style>""")
 
 def logo():
     mark=image('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#185ae7"/><path fill="#fff" d="M20 5C15 13 7 19 8 26l9-9 5 5 6-6Z"/><path fill="#9fd5ff" d="M10 30l7-7 5 5 9-9C38 33 19 40 10 30"/></svg>')
     markup(f'<div class="brand">{mark} WhyDrop</div>')
 
-@st.cache_data(show_spinner=False)
-def landscape():
-    # Contour lines echo the falling and rebounding rating series.
-    lines=[]
-    for i in range(37):
-        t=i/36
-        y=117
-        d=f'M0 {y} C90 {y} 147 {12+200*t} 257 {77+104*t} S400 {-97+378*t} 580 {40+168*t}'
-        lines.append(f'<path d="{d}" stroke="{["#4176ed","#75bbff","#285fdb"][i//13]}" opacity="{.2+min(i,12)*.05:.2f}"/>')
-    return image('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 180" preserveAspectRatio="none" fill="none"><g stroke-width="1.1">'+''.join(lines)+'</g></svg>','waves')
-
 def hero(period,engine,demo,headline,a,b,rate):
     label='Olist · Brazil' if demo else 'Imported orders'
-    markup(f'<div class="wdrow"><div><h1>Customer ratings</h1><div class="wdsub">{label} &nbsp; / &nbsp; {period}</div></div><span class="stamp">{engine}</span></div>')
-    markup(f'<section class="banner">{landscape()}<div class="eyebrow">Monthly investigation</div><h2>{headline}</h2><div class="detail">The average moved from <b>{a[2]:.2f}</b> to <b>{b[2]:.2f}</b> out of 5. The late delivery rate went from <b>{rate(a):.1f}%</b> to <b>{rate(b):.1f}%</b>.</div></section>')
+    status='Public preview' if 'preview' in engine else 'Snowflake · Live' if engine=='Snowflake' else 'Offline · SQLite'
+    markup(f'<div class="wdrow"><div><h1>Customer ratings</h1><div class="wdsub">{label} &nbsp; / &nbsp; {period}</div></div><span class="stamp">{status}</span></div>')
+    dots=''.join(f'<span class="star"><i style="width:{max(0,min(1,b[2]-n))*100:.2f}%">★</i>★</span>' for n in range(5))
+    markup(f'<section class="banner"><div><div class="eyebrow">Monthly investigation</div><h2>{headline}</h2><div class="detail">Late deliveries moved from <b>{rate(a):.1f}%</b> to <b>{rate(b):.1f}%</b> of reviewed orders.</div></div><div class="score"><div aria-hidden="true">{dots}</div><div><strong>{b[2]:.2f}</strong> / 5 &nbsp; · &nbsp; Previously {a[2]:.2f}</div></div></section>')
 
 def metrics(months,i,rate):
     defs=[
