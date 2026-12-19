@@ -11,8 +11,16 @@ ui.styles()
 ss=st.session_state
 if 'table' not in ss:ss.table=w.default
 hosted=getattr(w,'preview',False)
-preview=hosted
-engine='SQLite · public preview' if hosted else 'SQLite · offline' if w.local else 'Snowflake'
+if hosted and 'live_db' not in ss:
+    try:
+        if not w.allowed('login',35):raise RuntimeError()
+        ss.live_db=w.service()
+    except Exception:
+        st.error('Snowflake is busy. Retry in a minute.')
+        if st.button('Retry connection'):st.rerun()
+        st.stop()
+preview=False
+engine='Snowflake' if hosted or not w.local else 'SQLite · offline'
 def download(label,content,filename):
     if not hosted:return st.download_button(label,content,filename)
     payload=base64.b64encode(content if isinstance(content,bytes) else content.encode()).decode()
@@ -23,30 +31,63 @@ with st.sidebar:
     demo=ss.table==w.default
     origin='Olist · Brazil' if demo else 'Imported orders'
     ui.markup(f'<div class="sourcebox"><i></i>{origin}<small>{engine}</small></div>')
-    if not preview:
-        with st.expander('Import CSV'):
-            st.caption('Unique order ID, YYYY-MM-DD, two-letter state, BRL amount, late flag 0 or 1, rating 1–5. Include two months or more.')
-            download('Sample CSV',(w.ROOT/'example_olist.csv').read_bytes(),'sample.csv')
-            file=st.file_uploader('Orders · 12 MB max',type='csv')
-            raw=file.getvalue() if file else None
-            st.caption('Local processing only.' if engine.startswith("SQLite") else 'Uploads to a temporary Snowflake table for this server session. Use non-sensitive data.')
-            if st.button('Load orders',disabled=not raw):
-                try:
-                    ss.table=w.upload(raw)
-                except Exception as e:st.error(str(e) if isinstance(e,ValueError) else 'Import failed. Check file format and connection.')
-                else:st.rerun()
-        if not demo and st.button('Restore Olist'):ss.table=w.default;st.rerun()
+    if st.button('Import CSV',icon=':material/upload_file:',width='stretch'):
+        ss.page='Import CSV'
+        st.rerun()
+    if not demo and st.button('Restore Olist',width='stretch'):
+        ss.table=w.default
+        ss.page='Overview'
+        st.rerun()
+if page=='Import CSV':
+    st.title('Import orders')
+    st.write('Preview your CSV, then load it into a temporary table. The original Olist data stays unchanged.')
+    download('Download sample CSV',(w.ROOT/'example_olist.csv').read_bytes(),'sample.csv')
+    with st.container(border=True):
+        st.markdown('**Choose an orders file**')
+        st.caption('UTF-8 CSV · Up to 3 MB · Use non-sensitive orders only. Selecting a file sends it to this app for validation.')
+        picker=st.components.v2.component('csvpicker',html='<label><input type="file" accept=".csv,text/csv" aria-label="Choose CSV file"></label><div role="status"></div>',
+            css="""label{display:block;background:#eef9f7;border:2px dashed #66aaa4;border-radius:14px;padding:30px 15px;text-align:center}input{max-width:100%;color:#164445;font-size:15px}input::file-selector-button{background:#086e67;color:white;padding:12px 18px;border:0;border-radius:8px;cursor:pointer;margin-right:14px}div{color:#9b2525}""",
+            js="""export default function({parentElement,setStateValue}){
+            const el=parentElement.querySelector('input');
+            el.onchange=async()=>{const f=el.files[0];const msg=parentElement.querySelector('div');
+            if(!f||f.size>3000000||!f.name.toLowerCase().endsWith('.csv')){setStateValue('csv','');msg.textContent='Select a CSV up to 3 MB.';return;}
+            msg.textContent='';setStateValue('csv',await f.text());};}""")
+        chosen=picker(key='csvpicker',on_csv_change=lambda:None)
+        raw=(getattr(chosen,'csv',None) or '').encode()
+        st.caption('Required columns in order')
+        st.markdown('**order_id · purchase_date · state · payment_brl · late · rating**')
+        st.write('Use a unique ID, YYYY-MM-DD, two uppercase state letters, payment in BRL, 0 or 1 for late, and 1–5 stars. Include at least two months.')
+    if raw:
+        try:
+            if len(raw)>3000000:raise ValueError('Use a file up to 3 MB.')
+            rows=w.validate(raw)
+        except Exception as exc:
+            st.error(str(exc) if isinstance(exc,ValueError) else 'Invalid CSV. Check the sample file.')
+            st.stop()
+        st.subheader(f'{len(rows):,} orders ready')
+        st.dataframe(pd.DataFrame(rows[:5],columns=w.columns.split(',')),hide_index=True,width='stretch')
+        if st.button('Load orders',type='primary'):
+            try:
+                if hosted and not w.allowed('imports',12):raise ValueError('Import limit reached. Retry in one minute.')
+                with st.spinner('Loading orders…'):ss.table=w.upload(raw,connection=ss.get('live_db'))
+            except Exception as e:st.error(str(e) if isinstance(e,ValueError) else 'Could not load the file. Check the connection.')
+            else:
+                ss.page='Overview'
+                st.rerun()
+    st.stop()
 t=ss.table
 traces=[]
-@st.cache_data(ttl=900,show_spinner=False)
-def query(sql,params,mode,_connection,scope):
+def rawquery(sql,params,mode,_connection,scope):
     with w.lock:
         cur=_connection.cursor()
         cur.execute(sql,params)
         return cur.fetchall(),getattr(cur,'sfqid',None)
+query=st.cache_data(ttl=900,show_spinner=False)(rawquery)
 def run(label,sql,params=()):
     try:
-        rows,qid=query(sql,params,engine,w.db,None)
+        if not demo:
+            rows,qid=rawquery(sql,params,engine,ss.live_db if hosted else w.db,None)
+        else:rows,qid=query(sql,params,engine,ss.live_db if hosted else w.db,None)
     except Exception:
         if not hosted:raise
         st.error('Query failed. Reload the page and reopen the live demo.')
@@ -144,12 +185,15 @@ elif page=='AI report & chat':
         ui.insight(b,headline)
         st.subheader('Investigate with Gemini')
         st.caption('Only the question, monthly statistics and state summaries go to Google Gemini. No order IDs. AI responses can contain errors.')
-        consent=demo or st.checkbox('Send this imported dataset’s aggregate summaries to Google for this request.')
+        consent=demo or st.checkbox('Send this imported dataset’s aggregate summaries to Google for this request.',key='consent'+t)
         key=t+selected
         question=st.text_input('Ask about these orders',placeholder=f"How did late orders compare with on-time orders in {label(selected)}?",max_chars=500)
         x,y=st.columns(2)
         gen=x.button('Generate AI report',type='primary',disabled=not consent)
         chat=y.button('Ask WhyDrop',disabled=not (question.strip() and consent))
+        if hosted and (gen or chat) and not w.allowed('ai',15):
+            st.warning('AI usage limit reached. Try again in one minute.')
+            st.stop()
         if gen or chat:
             prompt='Write a short executive investigation with Findings, Possible explanation, Limitations, and One measurable next step. Compare the two selected months and quantify the late and on-time rating gap. Use under 140 words.' if gen else question
             facts=dict(periodLabels=period,source=engine,columns=['month','reviewed orders','average stars','late count','late stars','on-time stars','1-2 star count','payments BRL','change in stars'],months=months,selected=selected,stateColumns=['state','orders','stars','late count','low reviews'],currentStates=states)

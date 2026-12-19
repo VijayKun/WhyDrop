@@ -76,3 +76,21 @@ def start():
     from streamlit.web import cli
     sys.argv=['streamlit','run','studio.py','--server.address=127.0.0.1','--server.port='+('8512' if local else '8511'),'--server.headless=true','--browser.gatherUsageStats=false','--server.fileWatcherType=none']
     cli.main()
+
+
+def service()::
+    import base64
+    import snowflake.connector
+    cfg=json.loads(os.environ['WHYDROP_SNOWFLAKE'])
+    cfg['private_key']=base64.b64decode(cfg['private_key'])
+    return snowflake.connector.connect(**cfg,paramstyle='qmark',login_timeout=20,network_timeout=30,session_parameters={'QUERY_TAG':'WHYDROP_JUDGES','STATEMENT_TIMEOUT_IN_SECONDS':30})
+
+import time
+_hits={}
+def allowed(action,limit):
+    with lock:
+        now=time.monotonic()
+        hits=[x for x in _hits.get(action,[]) if now-x<60]
+        if len(hits)>=limit:return False
+        _hits[action]=hits+[now]
+        return True

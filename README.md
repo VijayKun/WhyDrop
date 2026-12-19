@@ -6,9 +6,9 @@ Built by Team FrostByte for DrishtiConn at MITS Gwalior.
 
 ![WhyDrop running with Snowflake](preview.png)
 
-## Public dashboard
+## Live dashboard
 
-[Explore WhyDrop](https://whydrop-topaz.vercel.app) in read-only mode. Select a month and use the sidebar to explore delivery performance, simulate a change, review orders and inspect the SQL. The public Streamlit app uses a SQLite copy of the Olist data. It does not use Snowflake or Gemini credentials. Use the local app for live Snowflake, CSV imports and Gemini.
+[Open WhyDrop](https://whydrop-topaz.vercel.app). The public Streamlit application connects to Snowflake with restricted service credentials. Use Import CSV to preview and load the sample file into a session-specific temporary table. Use only non-sensitive records. Gemini receives aggregate summaries and questions. Production requires server-side WHYDROP_SNOWFLAKE and GEMINI_API_KEY secrets.
 
 ## Run locally
 
