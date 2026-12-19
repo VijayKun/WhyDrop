@@ -14,11 +14,13 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
 .brand small{display:block;font-size:11px;font-weight:500;color:#8cb0c9;letter-spacing:0.03em;margin-top:1px}
 .sectionlabel{color:#7f9cb5;font-weight:650;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;margin:14px 12px 6px}
 .st-key-navigation [data-testid=stVerticalBlock]{gap:4px!important}
-.st-key-navigation button{justify-content:flex-start!important;text-align:left!important;background:transparent!important;border:0!important;border-radius:10px!important;min-height:42px!important;padding:8px 13px!important;gap:12px!important;margin:0!important;box-shadow:none!important}
+.st-key-navigation button{justify-content:flex-start!important;text-align:left!important;background:transparent!important;border:1px solid transparent!important;border-radius:10px!important;min-height:42px!important;padding:8px 13px!important;gap:12px!important;margin:0!important;box-shadow:none!important;outline:none!important}
+.st-key-navigation button:focus,.st-key-navigation button:focus-visible{outline:none!important;box-shadow:inset 3px 0 #52dfcb!important}
 .st-key-navigation button p{font-size:14.5px!important;font-weight:500;text-align:left}
 .st-key-navigation button>div,.st-key-navigation button>span{width:100%;justify-content:flex-start!important;text-align:left}
-.st-key-navigation button:hover{background:#193950!important}
-.st-key-navigation button[kind=primary]{background:#164549!important;box-shadow:inset 3px 0 #52dfcb!important}
+.st-key-navigation button:hover{background:#193950!important;border-color:#264b65!important}
+.st-key-navigation button[kind=primary]{background:#164549!important;border-color:transparent!important;box-shadow:inset 3px 0 #52dfcb!important}
+.st-key-navigation button[kind=primary]:focus,.st-key-navigation button[kind=primary]:focus-visible{outline:none!important;box-shadow:inset 3px 0 #52dfcb!important}
 .st-key-navigation button[kind=primary] :is(p,span){color:#82f5e3!important}
 .sourcebox{border-top:1px solid #233c53;margin-top:16px;padding:18px 10px 8px;line-height:1.6;color:#fff;font-size:14px;font-weight:600}
 .sourcebox small{display:block;font-size:12px;color:#95b3cc;font-weight:500}
@@ -26,8 +28,28 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
 .stApp [data-testid=stSidebar] hr{border-color:#233c53}
 .stApp [data-testid=stSidebar] [data-testid=stButton] button[kind=secondary]{background:#143047!important;border:1px solid #2b4e68!important;border-radius:9px!important;color:#dce9f5!important}
 .stApp [data-testid=stSidebar] [data-testid=stButton] button[kind=secondary]:hover{background:#1c415e!important;border-color:#52dfcb!important}
-.stApp [data-testid=stSidebar] .st-key-navigation button[kind=secondary]{background:transparent!important;border:0!important}
-.stApp [data-testid=stSidebar] .st-key-navigation button[kind=secondary]:hover{background:#193950!important}
+.stApp [data-testid=stSidebar] :is(button,a):focus,.stApp [data-testid=stSidebar] :is(button,a):focus-visible{outline:none!important;box-shadow:inset 0 0 0 1.5px #52dfcb!important}
+.stApp [data-testid=stSidebar] [data-testid=stButton] button[kind=primary]{background:linear-gradient(120deg,#087c73,#0d9488)!important;border:1px solid #2dd4bf55!important;border-radius:10px!important;color:#ffffff!important;font-weight:600!important}
+.stApp [data-testid=stSidebar] [data-testid=stButton] button[kind=primary] p{color:#ffffff!important;font-weight:600!important}
+.stApp [data-testid=stSidebar] [data-testid=stButton] button[kind=primary]:hover{background:linear-gradient(120deg,#0a8f84,#14b8a6)!important}
+.stApp [data-testid=stSidebar] .st-key-navigation button[kind=primary]{background:#164549!important;border:1px solid transparent!important;box-shadow:inset 3px 0 #52dfcb!important}
+.stApp [data-testid=stSidebar] .st-key-navigation button[kind=secondary]{background:transparent!important;border:1px solid transparent!important}
+.stApp [data-testid=stSidebar] .st-key-navigation button[kind=secondary]:hover{background:#193950!important;border-color:#264b65!important}
+.upload-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 18px}
+.upload-step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px 18px;min-width:0}
+.upload-step span{display:inline-block;font-size:11px;font-weight:750;color:#087c73;background:#dff6f1;padding:2px 8px;border-radius:6px;margin-bottom:6px}
+.upload-step strong{display:block;font-size:14.5px;color:var(--ink);margin-bottom:3px}
+.upload-step p{font-size:12.5px;color:var(--muted);line-height:1.45;margin:0}
+.format-table{width:100%;border-collapse:collapse;margin:10px 0 14px;font-size:13px}
+.format-table :is(th,td){padding:7px 6px;border-bottom:1px solid #edf1f5;text-align:left;color:var(--ink)}
+.format-table tbody tr:last-child td{border-bottom:0}
+.format-table th{color:var(--muted);font-weight:600;font-size:12px}
+.upload-ok{background:#e0f4ef;border:1px solid #a7e0d2;color:#075e59;border-radius:12px;padding:12px 16px;font-weight:600;font-size:14px;margin:14px 0 10px}
+.stMain [data-testid=stFileUploaderDropzone]{background:#f1fbf9!important;border:2px dashed #5fb3a8!important;border-radius:14px!important;padding:28px 18px!important}
+.stMain [data-testid=stFileUploaderDropzone] button{background:#087c73!important;color:#fff!important;border:0!important;border-radius:8px!important}
+.stMain [data-testid=stFileUploaderDropzone] *{color:#163d44!important}
+.stMain [data-testid=stFileUploaderDropzone] button *{color:#fff!important}
+@media(max-width:740px){.upload-steps{grid-template-columns:1fr}}
 .stApp [data-testid=stMain] :is(h1,h2,h3,h4){color:var(--ink)!important;text-wrap:balance}
 .crumb,.muted,.prior{color:var(--muted);font-size:13px;line-height:1.5}
 .crumb{display:flex;align-items:center;gap:10px;padding-bottom:14px;margin-bottom:8px;border-bottom:1px solid var(--line)}
@@ -110,7 +132,7 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
 .stMain :is([data-testid=stSelectbox],[data-testid=stTextInput]) :is(div,button,input,svg,span){background-color:#fff!important;color:#172847!important;border-color:#cdd8e4!important}
 .stMain [data-testid=stSelectbox] [data-testid=stWidgetLabel],.stMain [data-testid=stSelectbox] [data-testid=stWidgetLabel] *,.stMain [data-testid=stSelectbox] label div{background:transparent!important}
 .stMain input::placeholder{color:#5f738b!important}
-.stApp :focus-visible{outline:3px solid #13b8aa;outline-offset:2px}
+.stMain :focus-visible{outline:2px solid #087c73;outline-offset:2px}
 .stMain .brief{background:#fff!important;border:1px solid #d9e3ef;border-radius:14px;padding:20px 24px;margin:14px 0;color:#182f46!important;line-height:1.6}
 .stMain .brief h3{font-size:18px;padding:0 0 8px}
 .stMain .brief p{color:#344960!important;margin:6px 0}

@@ -61,10 +61,11 @@ with st.sidebar:
     ui.logo()
     page = ui.nav()
     ui.markup(f'<div class="sourcebox"><i></i>{origin}<small>Connected to {engine}</small></div>')
-    if st.button('Import CSV', icon=':material/upload_file:', width='stretch'):
+    if st.button('Upload your data', icon=':material/upload_file:', type='primary', width='stretch'):
         ss.page = 'Import CSV'
         st.rerun()
-    if not demo and st.button('Restore Olist', icon=':material/restart_alt:', width='stretch'):
+    st.caption('Analyze any business CSV with instant reports & AI.')
+    if not demo and st.button('Restore Olist dataset', icon=':material/restart_alt:', width='stretch'):
         ss.table = w.default
         ss.page = 'Overview'
         st.rerun()
@@ -72,49 +73,68 @@ with st.sidebar:
 
 
 if page == 'Import CSV':
-    ui.markup(f'<div class="crumb">WhyDrop　 /　 Workspace　 /　 Import CSV<span class="status"><i></i>{engine}</span></div>')
-    st.title('Import your orders')
-    st.write('Upload a CSV file to run the same delivery-impact analysis on your own data. The original Olist dataset stays untouched.')
-    download('Download sample CSV', (w.ROOT / 'example_olist.csv').read_bytes(), 'sample.csv')
-    with st.container(border=True):
-        st.markdown('**Upload orders file**')
-        st.caption('UTF-8 CSV · Up to 3 MB · Use non-sensitive orders only.')
-        raw = b''
-        try:
-            picker = st.components.v2.component(
-                'csvpicker',
-                html='<label><input type="file" accept=".csv,text/csv" aria-label="Choose CSV file"></label><div role="status"></div>',
-                css="""label{display:block;background:#eef9f7;border:2px dashed #66aaa4;border-radius:14px;padding:30px 15px;text-align:center}input{max-width:100%;color:#164445;font-size:15px}input::file-selector-button{background:#086e67;color:white;padding:12px 18px;border:0;border-radius:8px;cursor:pointer;margin-right:14px}div{color:#9b2525;margin-top:8px;font-size:13px}""",
-                js="""export default function({parentElement,setStateValue}){
-                const el=parentElement.querySelector('input');
-                el.onchange=async()=>{const f=el.files[0];const msg=parentElement.querySelector('div');
-                if(!f||f.size>3000000||!f.name.toLowerCase().endsWith('.csv')){setStateValue('csv','');msg.textContent='Select a CSV file up to 3 MB.';return;}
-                msg.textContent='';setStateValue('csv',await f.text());};}""",
-            )
-            chosen = picker(key='csvpicker', on_csv_change=lambda: None)
-            raw = (getattr(chosen, 'csv', None) or '').encode()
-        except Exception:
-            file = st.file_uploader('Orders CSV (3 MB max)', type='csv')
-            raw = file.getvalue() if file else b''
-        st.caption('Expected columns: order ID, purchase date (YYYY-MM-DD), two-letter state, payment in BRL, late flag (0 or 1), and star rating (1–5). Include at least two months.')
+    ui.markup(f'<div class="crumb">WhyDrop　 /　 Workspace　 /　 Upload your data<span class="status"><i></i>{engine}</span></div>')
+    ui.markup(
+        '<section class="hero">'
+        '<div><span class="hero-eyebrow">Bring your own data</span>'
+        '<h2>Analyze your own business orders</h2>'
+        '<p>Upload a CSV and WhyDrop instantly calculates rating drops, late-delivery impact, regional hotspots, What-if simulations, and AI executive reports.</p></div>'
+        '<div class="hero-badge"><strong>3 MB</strong><span>CSV max size</span></div>'
+        '</section>'
+    )
+    ui.markup(
+        '<div class="upload-steps">'
+        '<div class="upload-step"><span>01</span><strong>Upload orders CSV</strong><p>Use your own exported orders or test with our ready-made sample file.</p></div>'
+        '<div class="upload-step"><span>02</span><strong>Automatic validation</strong><p>We verify headers, dates, unique order IDs, amounts, delay flags, and ratings.</p></div>'
+        '<div class="upload-step"><span>03</span><strong>Reports & AI analyst</strong><p>Explore trends, simulate improvements, and ask Gemini questions about your data.</p></div>'
+        '</div>'
+    )
+    up_left, up_right = st.columns([1.45, 1], gap='large')
+    raw = b''
+    with up_left:
+        st.markdown('#### Select your CSV file')
+        st.caption('UTF-8 CSV · Maximum 3 MB · Use non-sensitive order records only. Your data stays isolated to this session.')
+        file = st.file_uploader('Drag and drop your orders CSV here', type='csv', label_visibility='collapsed')
+        raw = file.getvalue() if file else b''
+    with up_right:
+        ui.markup(
+            '<section class="surface">'
+            '<div class="charttitle">Required CSV columns</div>'
+            '<div class="muted">Include at least two calendar months so WhyDrop can compare changes.</div>'
+            '<table class="format-table"><thead><tr><th>Column</th><th>Format</th></tr></thead><tbody>'
+            '<tr><td><b>order_id</b></td><td>Unique ID (letters, numbers, - or _)</td></tr>'
+            '<tr><td><b>purchase_date</b></td><td>YYYY-MM-DD</td></tr>'
+            '<tr><td><b>state</b></td><td>Two uppercase letters (e.g. SP, RJ)</td></tr>'
+            '<tr><td><b>payment_brl</b></td><td>Order value (e.g. 149.90)</td></tr>'
+            '<tr><td><b>late</b></td><td>0 (on time) or 1 (late)</td></tr>'
+            '<tr><td><b>rating</b></td><td>1 to 5 stars</td></tr>'
+            '</tbody></table></section>'
+        )
+        st.write('')
+        download('Download sample CSV', (w.ROOT / 'example_olist.csv').read_bytes(), 'sample.csv')
     if raw:
         try:
             if len(raw) > 3000000:
-                raise ValueError('Use a file up to 3 MB.')
+                raise ValueError('File exceeds the 3 MB limit. Trim it and upload again.')
             rows = w.validate(raw)
         except Exception as exc:
-            st.error(str(exc) if isinstance(exc, ValueError) else 'Invalid CSV. Check the sample file.')
+            st.error(str(exc) if isinstance(exc, ValueError) else 'Invalid CSV format. Compare your headers with the sample file.')
             st.stop()
-        st.subheader(f'{len(rows):,} orders ready to analyze')
-        st.dataframe(pd.DataFrame(rows[:5], columns=['Order ID', 'Purchase Date', 'State', 'Payment (BRL)', 'Late', 'Rating']), hide_index=True, width='stretch')
-        if st.button('Analyze imported dataset', type='primary'):
+        month_count = len({r[1][:7] for r in rows})
+        ui.markup(f'<div class="upload-ok">✓ Verified {len(rows):,} unique orders across {month_count} months — ready to analyze!</div>')
+        st.dataframe(
+            pd.DataFrame(rows[:8], columns=['Order ID', 'Purchase Date', 'State', 'Payment (BRL)', 'Late', 'Rating']),
+            hide_index=True,
+            width='stretch',
+        )
+        if st.button('Launch analysis & reports', icon=':material/analytics:', type='primary'):
             try:
                 if hosted and not w.allowed('imports', 12):
                     raise ValueError('Import limit reached. Retry in one minute.')
-                with st.spinner('Preparing your workspace…'):
+                with st.spinner('Building your analytics workspace…'):
                     ss.table = w.upload(raw, connection=ss.get('live_db'))
             except Exception as e:
-                st.error(str(e) if isinstance(e, ValueError) else 'Could not load the file. Check the connection.')
+                st.error(str(e) if isinstance(e, ValueError) else 'Could not load the file. Check the connection and retry.')
             else:
                 ss.page = 'Overview'
                 st.rerun()
@@ -234,7 +254,7 @@ if page == 'Overview':
         f'{int(b[1]):,} reviewed orders ({int(b[1] - a[1]):+,} vs {label(a[0])}).'
     )
     ui.hero(period, headline, hero_sub, gap)
-    act1, act2, act3, _spacer = st.columns([1.2, 1.2, 1.2, 2.4])
+    act1, act2, act3, act4 = st.columns(4)
     if act1.button('Inspect orders', icon=':material/receipt_long:', type='primary', width='stretch'):
         ss.page = 'Order evidence'
         st.rerun()
@@ -243,6 +263,9 @@ if page == 'Overview':
         st.rerun()
     if act3.button('Ask AI', icon=':material/auto_awesome:', width='stretch'):
         ss.page = 'AI analyst'
+        st.rerun()
+    if act4.button('Upload your data', icon=':material/upload_file:', width='stretch'):
+        ss.page = 'Import CSV'
         st.rerun()
 
     ui.metrics(months, i, rate)
