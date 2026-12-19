@@ -89,13 +89,59 @@ if page == 'Import CSV':
         '<div class="upload-step"><span>03</span><strong>Reports & AI analyst</strong><p>Explore trends, simulate improvements, and ask Gemini questions about your data.</p></div>'
         '</div>'
     )
-    up_left, up_right = st.columns([1.45, 1], gap='large')
+    up_left, up_right = st.columns([1.35, 1], gap='large')
     raw = b''
+    valid_rows = None
+    validation_error = None
     with up_left:
-        st.markdown('#### Select your CSV file')
-        st.caption('UTF-8 CSV · Maximum 3 MB · Use non-sensitive order records only. Your data stays isolated to this session.')
+        st.markdown('#### Upload & submit orders CSV')
+        st.caption('UTF-8 CSV · Maximum 3 MB enforced · Non-sensitive order records only.')
         file = st.file_uploader('Drag and drop your orders CSV here', type='csv', label_visibility='collapsed')
         raw = file.getvalue() if file else b''
+        if raw:
+            try:
+                if len(raw) > 3000000:
+                    raise ValueError('File exceeds the 3 MB limit. Trim it and upload again.')
+                valid_rows = w.validate(raw)
+            except Exception as exc:
+                validation_error = str(exc) if isinstance(exc, ValueError) else 'Invalid CSV format. Compare your headers with the sample file.'
+        if validation_error:
+            st.error(validation_error)
+        if valid_rows is not None:
+            month_count = len({r[1][:7] for r in valid_rows})
+            ui.markup(f'<div class="upload-ok">✓ Verified {len(valid_rows):,} unique orders across {month_count} months — ready to analyze!</div>')
+        else:
+            st.caption('Choose a valid CSV file above, then click **Submit & analyze data**.')
+        submit_btn = st.button(
+            'Submit & analyze data',
+            icon=':material/analytics:',
+            type='primary',
+            width='stretch',
+            disabled=(valid_rows is None),
+        )
+        if submit_btn and valid_rows is not None:
+            try:
+                if hosted and not w.allowed('imports', 12):
+                    raise ValueError('Import limit reached. Retry in one minute.')
+                with st.spinner('Building your analytics workspace…'):
+                    ss.table = w.upload(raw, connection=ss.get('live_db'))
+            except Exception as e:
+                st.error(str(e) if isinstance(e, ValueError) else 'Could not load the file. Check the connection and retry.')
+            else:
+                ss.page = 'Overview'
+                st.rerun()
+        st.write('')
+        if st.button('Try instantly with sample dataset', icon=':material/bolt:', width='stretch'):
+            try:
+                if hosted and not w.allowed('imports', 12):
+                    raise ValueError('Import limit reached. Retry in one minute.')
+                with st.spinner('Loading sample dataset…'):
+                    ss.table = w.upload((w.ROOT / 'example_olist.csv').read_bytes(), connection=ss.get('live_db'))
+            except Exception as e:
+                st.error(str(e) if isinstance(e, ValueError) else 'Could not load the sample file.')
+            else:
+                ss.page = 'Overview'
+                st.rerun()
     with up_right:
         ui.markup(
             '<section class="surface">'
@@ -112,32 +158,13 @@ if page == 'Import CSV':
         )
         st.write('')
         download('Download sample CSV', (w.ROOT / 'example_olist.csv').read_bytes(), 'sample.csv')
-    if raw:
-        try:
-            if len(raw) > 3000000:
-                raise ValueError('File exceeds the 3 MB limit. Trim it and upload again.')
-            rows = w.validate(raw)
-        except Exception as exc:
-            st.error(str(exc) if isinstance(exc, ValueError) else 'Invalid CSV format. Compare your headers with the sample file.')
-            st.stop()
-        month_count = len({r[1][:7] for r in rows})
-        ui.markup(f'<div class="upload-ok">✓ Verified {len(rows):,} unique orders across {month_count} months — ready to analyze!</div>')
+    if valid_rows is not None:
+        st.markdown('#### Data preview (first 8 rows)')
         st.dataframe(
-            pd.DataFrame(rows[:8], columns=['Order ID', 'Purchase Date', 'State', 'Payment (BRL)', 'Late', 'Rating']),
+            pd.DataFrame(valid_rows[:8], columns=['Order ID', 'Purchase Date', 'State', 'Payment (BRL)', 'Late', 'Rating']),
             hide_index=True,
             width='stretch',
         )
-        if st.button('Launch analysis & reports', icon=':material/analytics:', type='primary'):
-            try:
-                if hosted and not w.allowed('imports', 12):
-                    raise ValueError('Import limit reached. Retry in one minute.')
-                with st.spinner('Building your analytics workspace…'):
-                    ss.table = w.upload(raw, connection=ss.get('live_db'))
-            except Exception as e:
-                st.error(str(e) if isinstance(e, ValueError) else 'Could not load the file. Check the connection and retry.')
-            else:
-                ss.page = 'Overview'
-                st.rerun()
     st.stop()
 
 
