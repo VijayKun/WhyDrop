@@ -93,6 +93,22 @@ def styles():
     .stMainBlockContainer{padding-top:2rem}
     @media(max-width:1070px){.score{padding:0}.star{font-size:26px}}
     @media(max-width:740px){.banner{flex-direction:column;align-items:flex-start;padding:18px;gap:10px}.score{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.star{font-size:21px}.score strong{font-size:18px}.score{font-size:12px}.stMainBlockContainer{padding-top:3rem}}
+    .stApp [data-testid=stTabList],.stApp [role=tablist]{border-bottom:1px solid #d7e1ef!important;box-shadow:none!important}
+    .stApp [role=tablist]::after,.stApp [role=tablist]::before,.stApp [role=tab]::after,.stApp [role=tab]::before{display:none!important}
+    .stApp [role=tab]{border-bottom:3px solid transparent!important}
+    .stApp [role=tab][aria-selected=true]{border-bottom-color:#1859de!important}
+    .stApp :is([data-testid=stSelectbox],[data-testid=stTextInput]) :is(div,button,input,svg,span){background-color:transparent!important;color:#172847!important;border-color:#cbd6e6!important}
+    .stApp :is([data-testid=stSelectbox],[data-testid=stTextInput]) :is(button,[data-rac],input){background-color:white!important}
+    .stApp input::placeholder{color:#60728e!important;opacity:1!important}
+    .stApp [data-testid=stWidgetLabel] p,.stApp [data-testid=stMain] :is(h3,h4){color:#172847!important}
+    .stApp :is(.stCaptionContainer,.stCaptionContainer p,[data-testid=stCaptionContainer], [data-testid=stCaptionContainer] p){color:#52637b!important;opacity:1!important}
+    .stApp [data-testid=stSidebar] hr{border-color:#dde4ed!important}
+    .stApp [data-testid=stSidebar] button[kind=headerNoPadding]{color:#405470!important}
+    .stApp [data-testid=stMain] [data-testid=stVerticalBlock]:has(.charttitle){border-color:#dce4ef!important}
+    .stApp [data-testid=stMain] button[kind=primary]{background:#1859de!important;border-color:#1859de!important;color:white!important}
+    .stApp button[kind=secondary]{background:white!important;border-color:#cbd6e6!important;color:#193967!important}
+    .stApp [data-testid=stAlert]{color:#192f51;background:#e8efff;border-radius:12px}
+    .stApp [data-testid=stAlert] p{color:#192f51!important}
     </style>""")
 
 def logo():
