@@ -273,7 +273,7 @@ if page == 'Overview':
     with left, st.container(key='trend'):
         ui.markup('<div class="charttitle">Customer rating trend</div><div class="muted">Monthly average stars · ' + label(months[0][0]) + ' – ' + label(months[-1][0]) + '</div>')
         df = pd.DataFrame({'Month': [label(r[0]) for r in months], 'Stars': [r[2] for r in months], 'Late %': [rate(r) for r in months]})
-        low = max(1.0, float(df.Stars.min()) - 0.12)
+        low = max(1.0, float(df.Stars.min()) - 0.16)
         high = min(5.0, float(df.Stars.max()) + 0.10)
         labels = list(df.Month)
         prev_star = months[i - 1][2] if i > 0 else b[2]
@@ -402,7 +402,7 @@ elif page == 'AI analyst':
     st.caption('Suggested questions')
     quick = [
         f'Which state should we investigate first in {label(selected)}, and why?',
-        f'Compare late and on-time ratings in {label(selected)}.',
+        f'Compare late vs on-time ratings ({label(selected)}).',
         'Give one measurable action to test next.',
     ]
     qcols = st.columns(3)
