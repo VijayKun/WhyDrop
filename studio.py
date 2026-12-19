@@ -17,9 +17,14 @@ import design as ui
 
 ui.styles()
 ss = st.session_state
+hosted = getattr(w, 'preview', False)
+if not hosted and (not hasattr(w, 'default') or w.db is None):
+    import sqlite3
+    w.local = True
+    w.db = sqlite3.connect(':memory:', check_same_thread=False)
+    w.default = w.upload((w.ROOT / 'olist.csv').read_bytes(), True)
 if 'table' not in ss:
     ss.table = w.default
-hosted = getattr(w, 'preview', False)
 if hosted and 'live_db' not in ss:
     try:
         if not w.allowed('login', 35):
