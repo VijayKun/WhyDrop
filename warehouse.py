@@ -22,13 +22,14 @@ def validate(raw):
         except ValueError:raise ValueError(f'Invalid or duplicate order at line {i}. Check the sample format.')
     if len(set(r[1][:7] for r in rows))<2:raise ValueError('Include at least two months.')
     return rows
-def upload(raw,demo=False):
+def upload(raw,demo=False,connection=None):
+    if demo:raw=raw.replace(b"\r\n",b"\n").replace(b"\n",b"\r\n")
     rows=validate(raw)
     table=('OLIST_' if demo else 'IMPORT_')+hashlib.sha256(raw).hexdigest()[:12].upper()
     with lock:
-        cur=db.cursor()
+        cur=(connection if connection is not None else db).cursor()
         ddl=' (order_id VARCHAR,purchase_date VARCHAR,state VARCHAR,payment_brl DECIMAL(14,2),late INT,rating INT)'
-        if local:
+        if local and connection is None:
             cur.execute('CREATE TABLE IF NOT EXISTS '+table+ddl)
             if not cur.execute('SELECT COUNT(*) FROM '+table).fetchone()[0]:
                 cur.executemany('INSERT INTO '+table+' VALUES (?,?,?,?,?,?)',rows)
@@ -76,3 +77,10 @@ def start():
     sys.argv=['streamlit','run','studio.py','--server.address=127.0.0.1','--server.port='+('8512' if local else '8511'),'--server.headless=true','--browser.gatherUsageStats=false','--server.fileWatcherType=none']
     cli.main()
 
+
+def service():
+    import base64
+    import snowflake.connector
+    cfg=json.loads(os.environ['WHYDROP_SNOWFLAKE'])
+    cfg['private_key']=base64.b64decode(cfg['private_key'])
+    return snowflake.connector.connect(**cfg,paramstyle='qmark',login_timeout=20,network_timeout=30,session_parameters={'QUERY_TAG':'WHYDROP_JUDGES','STATEMENT_TIMEOUT_IN_SECONDS':30})

@@ -1,2 +1,1 @@
 -r requirements.txt
-snowflake-connector-python==5.4.0

@@ -8,7 +8,7 @@ Built by Team FrostByte for DrishtiConn at MITS Gwalior.
 
 ## Vercel preview
 
-The ASGI entrypoint in app.py runs the Streamlit UI with a read-only Olist snapshot in SQLite. Use Fluid compute for WebSockets. This preview uses no private credentials. For live Snowflake queries, uploads and Gemini, use the local launcher below.
+The ASGI entrypoint in app.py runs the Streamlit UI with a read-only Olist snapshot in SQLite. Use Fluid compute for WebSockets. Open [WhyDrop](https://whydrop-topaz.vercel.app) and enter the private judge code in the sidebar to access live Snowflake queries, temporary CSV imports and Gemini. Keep the code private. The public preview requires no sign-in. Production uses server-side secrets WHYDROP_JUDGE_CODE, WHYDROP_SNOWFLAKE and GEMINI_API_KEY. Use the local launcher below for independent testing.
 
 ## Run locally
 

@@ -1,3 +1,4 @@
+import os,hmac,time
 import streamlit as st
 import pandas as pd
 import warehouse as w
@@ -29,10 +30,29 @@ h1,h2,h3{letter-spacing:-.7px}
 </style>""",unsafe_allow_html=True)
 ss=st.session_state
 if 'table' not in ss:ss.table=w.default
-preview=getattr(w,'preview',False)
-engine='SQLite · public preview' if preview else 'SQLite · offline' if w.local else 'Snowflake'
+hosted=getattr(w,'preview',False)
+expected=os.getenv('WHYDROP_JUDGE_CODE','')
 with st.sidebar:
     st.markdown('<div class="brand"><span>◈</span> WhyDrop</div>',unsafe_allow_html=True)
+    if hosted and expected and os.getenv('WHYDROP_SNOWFLAKE'):
+        if 'live_db' not in ss:
+            with st.form('unlock',clear_on_submit=True):
+                entered=st.text_input('Judge code',type='password',max_chars=64)
+                if st.form_submit_button('Open live demo',type='primary'):
+                    if hmac.compare_digest(entered.strip().encode(),expected.encode()):
+                        try:
+                            with st.spinner('Connecting to Snowflake…'):
+                                ss.live_db=w.service()
+                        except Exception:
+                            st.error('Snowflake connection failed. Check service access.')
+                    else:st.error('Incorrect judge code.')
+        elif st.button('Lock live demo'):
+            ss.live_db.close()
+            ss.clear()
+            st.rerun()
+    connected=hosted and 'live_db' in ss
+    preview=hosted and not connected
+    engine='Snowflake' if connected or not w.local else 'SQLite · public preview' if preview else 'SQLite · offline'
     st.caption('DATA WORKSPACE')
     st.markdown('**'+engine+'**')
     demo=ss.table==w.default
@@ -43,24 +63,31 @@ with st.sidebar:
     else:
         with st.expander('Import CSV'):
             st.caption('Unique order ID, YYYY-MM-DD, two-letter state, BRL amount, late flag 0 or 1, rating 1–5. Include two months or more.')
-            st.download_button('Sample CSV',Path('example_olist.csv').read_bytes(),'sample.csv')
-            file=st.file_uploader('Orders · 12 MB max',type='csv')
-            st.caption('Local processing only.' if w.local else 'Uploads to a temporary Snowflake table for this server session. Use non-sensitive data.')
+            st.download_button('Sample CSV',(w.ROOT/'example_olist.csv').read_bytes(),'sample.csv')
+            file=st.file_uploader('Orders · 3 MB max' if hosted else 'Orders · 12 MB max',type='csv')
+            st.caption('Local processing only.' if engine.startswith("SQLite") else 'Uploads to a temporary Snowflake table for this server session. Use non-sensitive data.')
             if st.button('Load orders',disabled=file is None):
-                try:ss.table=w.upload(file.getvalue())
+                try:
+                    if hosted and file.size>3000000:raise ValueError('Use up to 3 MB.')
+                    ss.table=w.upload(file.getvalue(),connection=ss.get('live_db'))
                 except Exception as e:st.error(str(e) if isinstance(e,ValueError) else 'Import failed. Check file format and connection.')
                 else:st.rerun()
         if not demo and st.button('Restore Olist'):ss.table=w.default;st.rerun()
 t=ss.table
 traces=[]
 @st.cache_data(ttl=900,show_spinner=False)
-def query(sql,params,mode):
+def query(sql,params,mode,_connection,scope):
     with w.lock:
-        cur=w.db.cursor()
+        cur=_connection.cursor()
         cur.execute(sql,params)
         return cur.fetchall(),getattr(cur,'sfqid',None)
 def run(label,sql,params=()):
-    rows,qid=query(sql,params,engine)
+    try:
+        rows,qid=query(sql,params,engine,ss.live_db if connected else w.db,ss.setdefault('scope',os.urandom(16).hex()) if connected and not demo else None)
+    except Exception:
+        if not hosted:raise
+        st.error('Query failed. Reload the page and reopen the live demo.')
+        st.stop()
     traces.append((label,sql,params,qid))
     return rows
 fields="""COUNT(*), AVG(1.0*rating), SUM(late),
@@ -140,7 +167,7 @@ with sim:
         st.download_button('Save scenario',f'{period}\n{n} late orders shifted. Projected rating {projected:.3f}. Assumes the observed on-time average.', 'scenario.txt')
 with ai:
     if preview:
-        st.info('This preview uses the public dataset. Run the full app for Gemini reports, chat and CSV imports.')
+        st.info('This preview uses the public dataset. Enter the judge code in the sidebar for Snowflake, Gemini and CSV imports.')
         st.write(f'{headline}. Of {int(b[1]):,} reviewed orders, {int(b[3]):,} arrived late. Average ratings were {stars(b[4])} for late deliveries and {stars(b[5])} for on-time deliveries.')
     else:
         st.markdown('#### Investigate with Gemini')
@@ -151,6 +178,12 @@ with ai:
         x,y=st.columns(2)
         gen=x.button('Generate AI report',type='primary',disabled=not consent)
         chat=y.button('Ask WhyDrop',disabled=not (question.strip() and consent))
+        if hosted and (gen or chat):
+            recent=[x for x in ss.get('requests',[]) if time.monotonic()-x<60]
+            if len(recent)>=5:
+                st.info('Five questions per minute. Please wait and try again.')
+                gen=chat=False
+            else:ss.requests=recent+[time.monotonic()]
         if gen or chat:
             prompt='Write a short executive investigation with Findings, Possible explanation, Limitations, and One measurable next step. Compare the two selected months and quantify the late and on-time rating gap. Use under 140 words.' if gen else question
             facts=dict(periodLabels=period,source=engine,columns=['month','reviewed orders','average stars','late count','late stars','on-time stars','1-2 star count','payments BRL','change in stars'],months=months,selected=selected,stateColumns=['state','orders','stars','late count','low reviews'],currentStates=states)
@@ -171,7 +204,7 @@ with proof:
     st.dataframe(pd.DataFrame(evidence,columns=['Order ID','Purchased','State','BRL','Late flag','Stars']),hide_index=True,width='stretch')
 with sqltab:
     st.markdown('#### Query evidence')
-    st.write(('Local SQLite · ' if w.local else 'WHYDROP_OLIST.PUBLIC.')+t)
+    st.write(('Local SQLite · ' if engine.startswith("SQLite") else 'WHYDROP_OLIST.PUBLIC.')+t)
     st.caption('SQL results are cached for 15 minutes. A query ID links a result to Snowflake Query History.')
     for name,statement,params,qid in traces:
         st.markdown('**'+name+'**')
