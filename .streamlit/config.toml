@@ -8,3 +8,5 @@ secondaryBackgroundColor = "#EAF1FC"
 textColor = "#172847"
 [client]
 toolbarMode = "minimal"
+[server]
+maxUploadSize = 3

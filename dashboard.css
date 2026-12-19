@@ -221,6 +221,13 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
 .stMain [data-testid=stSliderTickBarMax]{white-space:nowrap!important;width:max-content!important;min-width:max-content!important;word-break:keep-all!important;overflow:visible!important;line-height:1.25!important}
 .stMain [data-testid=stSliderThumbValue]{padding:3px 9px!important;font-family:var(--font-display)!important;font-weight:700!important;font-size:12px!important;color:#066860!important;background:#ddf5ef!important;border:1px solid #b5e4d8!important;border-radius:999px!important;top:-30px!important;transform:translateX(-50%)!important}
 
+/* Tabs */
+.stMain [data-testid=stTabList],.stMain [role=tablist]{border-bottom:1px solid var(--line)!important;gap:6px}
+.stMain [role=tab]{color:#4f6379!important;font-weight:600!important;font-size:13.5px!important;background:transparent!important;border-bottom:2px solid transparent!important}
+.stMain [role=tab][aria-selected=true]{color:#087c73!important;border-bottom-color:#087c73!important}
+.stMain [data-testid=stTextArea] textarea{background:#fff!important;color:var(--ink)!important;border:1px solid #d2dce7!important;border-radius:12px!important;font-family:ui-monospace,SFMono-Regular,Menlo,monospace!important;font-size:12.5px!important;line-height:1.45!important}
+.stMain [data-testid=stTextArea] textarea::placeholder{color:#6a7d94!important}
+
 /* File Uploader */
 .stMain [data-testid=stFileUploaderDropzone]{background:#f1fbf9!important;border:2px dashed #5fb3a8!important;border-radius:16px!important;padding:30px 20px!important}
 .stMain [data-testid=stFileUploaderDropzone] button,

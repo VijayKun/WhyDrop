@@ -94,72 +94,77 @@ if page == 'Upload your data':
     with up_left:
         st.markdown('#### Upload & submit orders CSV')
         st.caption('UTF-8 CSV · Maximum 3 MB enforced · Non-sensitive order records only.')
-        try:
-            picker = st.components.v2.component(
-                'csvpicker',
-                html=(
-                    '<label class="wd-drop">'
-                    '<input type="file" accept=".csv,text/csv" aria-label="Choose CSV file">'
-                    '<span class="wd-hint">Max 3 MB · UTF-8 CSV</span>'
-                    '<div class="wd-status" role="status"></div>'
-                    '</label>'
-                ),
-                css="""
-                .wd-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#f1fbf9;border:2px dashed #5fb3a8;border-radius:16px;padding:28px 18px;text-align:center;cursor:pointer;font-family:'Inter',system-ui,sans-serif}
-                .wd-drop input{max-width:100%;color:#163d44;font-size:13.5px}
-                .wd-drop input::file-selector-button{background:linear-gradient(125deg,#07776e,#0b9085);color:#fff;padding:10px 18px;border:0;border-radius:10px;cursor:pointer;margin-right:12px;font-weight:600;font-size:13.5px}
-                .wd-drop input::file-selector-button:hover{filter:brightness(1.06)}
-                .wd-hint{font-size:12px;color:#52657c}
-                .wd-status{font-size:12.5px;color:#a83236;font-weight:600;min-height:16px}
-                """,
-                js="""
-                export default function({parentElement,setStateValue}){
-                  const el=parentElement.querySelector('input');
-                  const msg=parentElement.querySelector('.wd-status');
-                  el.onchange=async()=>{
-                    const f=el.files&&el.files[0];
-                    if(!f){return;}
-                    if(f.size>3000000||!f.name.toLowerCase().endsWith('.csv')){
-                      msg.textContent='Please select a .csv file up to 3 MB.';
-                      setStateValue('csv','');
-                      return;
+        tab_file, tab_paste = st.tabs(['Upload CSV file', 'Paste CSV text'])
+        paste_text = ''
+        with tab_file:
+            try:
+                picker = st.components.v2.component(
+                    'csvpicker',
+                    html=(
+                        '<label class="wd-drop">'
+                        '<input type="file" accept=".csv,text/csv" aria-label="Choose CSV file">'
+                        '<span class="wd-hint">Max 3 MB · UTF-8 CSV</span>'
+                        '<div class="wd-status" role="status"></div>'
+                        '</label>'
+                    ),
+                    css="""
+                    .wd-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#f1fbf9;border:2px dashed #5fb3a8;border-radius:16px;padding:28px 18px;text-align:center;cursor:pointer;font-family:'Inter',system-ui,sans-serif}
+                    .wd-drop input{max-width:100%;color:#163d44;font-size:13.5px}
+                    .wd-drop input::file-selector-button{background:linear-gradient(125deg,#07776e,#0b9085);color:#fff;padding:10px 18px;border:0;border-radius:10px;cursor:pointer;margin-right:12px;font-weight:600;font-size:13.5px}
+                    .wd-drop input::file-selector-button:hover{filter:brightness(1.06)}
+                    .wd-hint{font-size:12px;color:#52657c}
+                    .wd-status{font-size:12.5px;color:#a83236;font-weight:600;min-height:16px}
+                    """,
+                    js="""
+                    export default function({parentElement,setStateValue}){
+                      const el=parentElement.querySelector('input');
+                      const msg=parentElement.querySelector('.wd-status');
+                      el.onchange=async()=>{
+                        const f=el.files&&el.files[0];
+                        if(!f){return;}
+                        if(f.size>3000000||!f.name.toLowerCase().endsWith('.csv')){
+                          msg.style.color='#a83236';
+                          msg.textContent='Please select a .csv file up to 3 MB.';
+                          setStateValue('name','');
+                          setStateValue('csv','');
+                          return;
+                        }
+                        msg.style.color='#076453';
+                        msg.textContent='Selected: '+f.name;
+                        setStateValue('name',f.name);
+                        setStateValue('csv',await f.text());
+                      };
                     }
-                    msg.style.color='#076453';
-                    msg.textContent='Selected: '+f.name;
-                    setStateValue('name',f.name);
-                    setStateValue('csv',await f.text());
-                  };
-                }
-                """,
-            )
-            chosen = picker(key='whydrop_csvpicker', on_csv_change=lambda: None, on_name_change=lambda: None)
-            picked_csv = getattr(chosen, 'csv', None) or ''
-            picked_name = getattr(chosen, 'name', None) or ''
-            if picked_csv:
-                ss['uploaded_csv_raw'] = picked_csv.encode('utf-8')
-                ss['uploaded_csv_name'] = picked_name or 'Uploaded CSV'
-        except Exception:
-            file = st.file_uploader(
-                'Drag and drop your orders CSV here',
-                type='csv',
-                label_visibility='collapsed',
-                key='whydrop_csv_uploader',
-            )
-            if file is not None:
-                ss['uploaded_csv_raw'] = file.getvalue()
-                ss['uploaded_csv_name'] = file.name
-        with st.expander('Or paste CSV data directly'):
-            pasted = st.text_area(
-                'Paste CSV rows',
-                height=120,
-                placeholder='order_id,purchase_date,state,payment_brl,late,rating\nA1,2025-01-03,SP,120.00,0,5\nB1,2025-02-11,RJ,110.00,1,2',
-                label_visibility='collapsed',
+                    """,
+                )
+                chosen = picker(key='whydrop_csvpicker', on_csv_change=lambda: None, on_name_change=lambda: None)
+                picked_csv = getattr(chosen, 'csv', None) or ''
+                picked_name = getattr(chosen, 'name', None) or ''
+                if picked_csv:
+                    ss['uploaded_csv_raw'] = picked_csv.encode('utf-8')
+                    ss['uploaded_csv_name'] = picked_name or 'Uploaded CSV'
+            except Exception:
+                file = st.file_uploader(
+                    'Drag and drop your orders CSV here',
+                    type=['csv'],
+                    accept_multiple_files=False,
+                    label_visibility='collapsed',
+                    key='whydrop_csv_uploader',
+                )
+                if file is not None:
+                    ss['uploaded_csv_raw'] = file.getvalue()
+                    ss['uploaded_csv_name'] = file.name
+        with tab_paste:
+            paste_text = st.text_area(
+                'Paste CSV rows (including header)',
+                height=165,
+                placeholder='order_id,purchase_date,state,payment_brl,late,rating\nA1,2025-01-03,SP,120.00,0,5\nB1,2025-02-11,RJ,150.00,1,2',
                 key='whydrop_csv_paste',
             )
-            if pasted.strip():
-                ss['uploaded_csv_raw'] = pasted.strip().encode('utf-8')
+            if paste_text.strip():
+                ss['uploaded_csv_raw'] = paste_text.strip().encode('utf-8')
                 ss['uploaded_csv_name'] = 'Pasted CSV'
-        raw = ss.get('uploaded_csv_raw', b'')
+        raw = paste_text.strip().encode('utf-8') if paste_text.strip() else ss.get('uploaded_csv_raw', b'')
         if raw:
             try:
                 if len(raw) > 3000000:
@@ -174,7 +179,7 @@ if page == 'Upload your data':
             fname = html.escape(ss.get('uploaded_csv_name', 'Uploaded file'))
             ui.markup(f'<div class="upload-ok">✓ {fname}: verified {len(valid_rows):,} unique orders across {month_count} months — ready to analyze!</div>')
         elif not validation_error:
-            st.caption('Select a CSV file above, then click **Submit & analyze data**.')
+            st.caption('Upload a CSV file (or paste CSV text), then click **Submit & analyze data**.')
         submit_btn = st.button(
             'Submit & analyze data',
             icon=':material/analytics:',
@@ -185,7 +190,7 @@ if page == 'Upload your data':
             if validation_error:
                 st.error(f'Fix the CSV before submitting: {validation_error}')
             elif valid_rows is None:
-                st.warning('No CSV file detected yet. Choose a file with the Upload button above — or click "Try instantly with sample dataset" below.')
+                st.warning('No CSV file detected yet. Choose a file in Upload CSV file, use Paste CSV text — or click "Try instantly with sample dataset" below.')
             else:
                 try:
                     if hosted and not w.allowed('imports', 12):
@@ -193,7 +198,7 @@ if page == 'Upload your data':
                     with st.spinner('Building your analytics workspace…'):
                         ss.table = w.upload(raw, connection=ss.get('live_db'))
                 except Exception as e:
-                    st.error(str(e) if isinstance(e, ValueError) else 'Could not load the file. Check the connection and retry.')
+                    st.error(str(e) if isinstance(e, ValueError) else f'Could not load the file ({type(e).__name__}). Check the connection and retry.')
                 else:
                     ss.pop('uploaded_csv_raw', None)
                     ss.pop('uploaded_csv_name', None)

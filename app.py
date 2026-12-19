@@ -12,7 +12,8 @@ from streamlit import config
 for name, value in {
     "theme.base": "light", "theme.primaryColor": "#087c73",
     "theme.backgroundColor": "#F6F8FC", "theme.textColor": "#172847",
-    "theme.secondaryBackgroundColor": "#EAF1FC", "client.toolbarMode": "minimal"
+    "theme.secondaryBackgroundColor": "#EAF1FC", "client.toolbarMode": "minimal",
+    "server.maxUploadSize": 3,
 }.items():
     config.set_option(name, value)
 w.local = True
