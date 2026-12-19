@@ -1,0 +1,78 @@
+import csv,io,json,os,sys,threading,sqlite3,hashlib,re
+from pathlib import Path
+from datetime import date
+from decimal import Decimal
+from getpass import getpass
+ROOT=Path(__file__).parent
+db=None
+lock=threading.RLock()
+local=False
+columns='order_id,purchase_date,state,payment_brl,late,rating'
+def validate(raw):
+    if len(raw)>12000000:raise ValueError('12 MB maximum')
+    reader=csv.reader(io.StringIO(raw.decode('utf-8-sig')),strict=True)
+    if next(reader,[])!=columns.split(','):raise ValueError('Use the six sample headers in the same order.')
+    rows=[];ids=set()
+    for i,row in enumerate(reader,2):
+        try:
+            k,d,state,amount,l,r=row
+            if not re.fullmatch('[A-Za-z0-9_-]{1,64}',k) or k in ids or not re.fullmatch('[A-Z]{2}',state):raise ValueError()
+            if date.fromisoformat(d).isoformat()!=d or not re.fullmatch(r'[0-9]{1,9}(?:[.][0-9]{1,2})?',amount) or l not in ['0','1'] or r not in '12345' or len(r)!=1:raise ValueError()
+            ids.add(k);rows.append([k,d,state,amount,int(l),int(r)])
+        except ValueError:raise ValueError(f'Invalid or duplicate order at line {i}. Check the sample format.')
+    if len(set(r[1][:7] for r in rows))<2:raise ValueError('Include at least two months.')
+    return rows
+def upload(raw,demo=False):
+    rows=validate(raw)
+    table=('OLIST_' if demo else 'IMPORT_')+hashlib.sha256(raw).hexdigest()[:12].upper()
+    with lock:
+        cur=db.cursor()
+        ddl=' (order_id VARCHAR,purchase_date VARCHAR,state VARCHAR,payment_brl DECIMAL(14,2),late INT,rating INT)'
+        if local:
+            cur.execute('CREATE TABLE IF NOT EXISTS '+table+ddl)
+            if not cur.execute('SELECT COUNT(*) FROM '+table).fetchone()[0]:
+                cur.executemany('INSERT INTO '+table+' VALUES (?,?,?,?,?,?)',rows)
+        else:
+            cur.execute(('CREATE TRANSIENT TABLE IF NOT EXISTS ' if demo else 'CREATE TEMPORARY TABLE IF NOT EXISTS ')+table+ddl)
+            count=cur.execute('SELECT COUNT(*) FROM '+table).fetchone()[0]
+            if count==0:
+                cur.execute('BEGIN')
+                try:
+                    for i in range(0,len(rows),6500):
+                        cur.execute('INSERT INTO '+table+' SELECT value[0]::VARCHAR,value[1]::VARCHAR,value[2]::VARCHAR,value[3]::NUMBER(14,2),value[4]::INT,value[5]::INT FROM TABLE(FLATTEN(INPUT=>PARSE_JSON(?)))',(json.dumps(rows[i:i+6500]),))
+                    cur.execute('COMMIT')
+                except Exception:
+                    cur.execute('ROLLBACK')
+                    raise
+        check=cur.execute('SELECT COUNT(*), COUNT(DISTINCT order_id) FROM '+table).fetchone()
+        if tuple(check)!=(len(rows),len(rows)):raise RuntimeError('Row count mismatch')
+        print('Verified',table,check,flush=True)
+        return table
+def start():
+    global db,local,default
+    os.chdir(ROOT)
+    local='--offline' in sys.argv
+    if local:db=sqlite3.connect(':memory:',check_same_thread=False)
+    else:
+        import snowflake.connector
+        cfg=ROOT/'account.local.json'
+        if cfg.exists():
+            opts=json.loads(cfg.read_text('utf-8-sig'))
+            print('WhyDrop | Olist |',opts['account'],'|',opts['user'])
+            if input('Enter for password, S for browser SSO: ').lower()=='s':opts['authenticator']='externalbrowser'
+            else:
+                opts['password']=getpass('Snowflake password (hidden): ')
+                otp=getpass('MFA code if required, otherwise Enter: ')
+                if otp:opts['passcode']=otp
+                del otp
+            db=snowflake.connector.connect(**opts,paramstyle='qmark',login_timeout=100)
+            opts.clear()
+        else:db=snowflake.connector.connect(connection_name='whydrop',paramstyle='qmark')
+        cur=db.cursor()
+        cur.execute('CREATE DATABASE IF NOT EXISTS WHYDROP_OLIST')
+        cur.execute('USE SCHEMA WHYDROP_OLIST.PUBLIC')
+    default=upload((ROOT/'olist.csv').read_bytes(),True)
+    from streamlit.web import cli
+    sys.argv=['streamlit','run','studio.py','--server.address=127.0.0.1','--server.port='+('8512' if local else '8511'),'--server.headless=true','--browser.gatherUsageStats=false','--server.fileWatcherType=none']
+    cli.main()
+

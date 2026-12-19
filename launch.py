@@ -1,0 +1,2 @@
+import warehouse
+warehouse.start()

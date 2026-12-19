@@ -1,0 +1,11 @@
+account.local.json
+.env*
+*.dpapi
+*.pem
+*.p8
+*.key
+.streamlit/secrets.toml
+connections.toml
+__pycache__/
+.venv/
+*.zip

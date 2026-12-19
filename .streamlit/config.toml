@@ -1,0 +1,10 @@
+[global]
+developmentMode = false
+[theme]
+base = "light"
+primaryColor = "#205FEB"
+backgroundColor = "#F6F8FC"
+secondaryBackgroundColor = "#EAF1FC"
+textColor = "#172847"
+[client]
+toolbarMode = "minimal"
