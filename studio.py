@@ -63,10 +63,6 @@ with st.sidebar:
     ui.logo()
     page = ui.nav()
     ui.markup(f'<div class="sourcebox"><i></i>{origin}<small>Connected to {engine}</small></div>')
-    if st.button('Upload your data', icon=':material/upload_file:', type='primary', width='stretch'):
-        ss.page = 'Import CSV'
-        st.rerun()
-    st.caption('Analyze any business CSV with instant reports & AI.')
     if not demo and st.button('Restore Olist dataset', icon=':material/restart_alt:', width='stretch'):
         ss.table = w.default
         ss.page = 'Overview'
@@ -74,7 +70,7 @@ with st.sidebar:
     sidebar_footer()
 
 
-if page == 'Import CSV':
+if page == 'Upload your data':
     ui.markup(f'<div class="crumb">WhyDrop　 /　 Workspace　 /　 Upload your data<span class="status"><i></i>{engine}</span></div>')
     ui.markup(
         '<section class="hero">'
@@ -300,20 +296,6 @@ if page == 'Overview':
         f'{int(b[1]):,} reviewed orders ({int(b[1] - a[1]):+,} vs {label(a[0])}).'
     )
     ui.hero(period, headline, hero_sub, gap)
-    act1, act2, act3, act4 = st.columns(4)
-    if act1.button('Inspect orders', icon=':material/receipt_long:', type='primary', width='stretch'):
-        ss.page = 'Order evidence'
-        st.rerun()
-    if act2.button('Simulate fix', icon=':material/tune:', width='stretch'):
-        ss.page = 'What-if lab'
-        st.rerun()
-    if act3.button('Ask AI', icon=':material/auto_awesome:', width='stretch'):
-        ss.page = 'AI analyst'
-        st.rerun()
-    if act4.button('Upload your data', icon=':material/upload_file:', width='stretch'):
-        ss.page = 'Import CSV'
-        st.rerun()
-
     ui.metrics(months, i, rate)
     left, right = st.columns([1.85, 1])
     with left, st.container(key='trend'):
@@ -357,16 +339,6 @@ if page == 'Overview':
         )
     with right:
         ui.comparison(b, label(selected))
-
-    table, story = st.columns([1.85, 1])
-    with table:
-        ui.regions(states)
-        st.button('View all states & orders', icon=':material/arrow_forward:', on_click=lambda: ss.update(page='Order evidence'), width='content')
-    with story:
-        ui.insight(b, headline)
-        st.button('Open delivery simulator', icon=':material/tune:', on_click=lambda: ss.update(page='What-if lab'), width='stretch')
-
-    ui.workflow_cards(total_orders, engine)
     st.caption(
         f'{total_orders:,} verified orders in this workspace · pp = percentage points · '
         + ('Each order uses its latest review and compares actual vs. estimated delivery date.' if demo else 'Each uploaded row represents one rated order.')

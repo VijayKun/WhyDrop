@@ -47,13 +47,14 @@ def nav():
         (
             'Workspace',
             [
+                ('Upload your data', 'upload_file'),
                 ('Data & audit', 'verified_user'),
             ],
         ),
     ]
     ss = st.session_state
     # Normalize legacy page names seamlessly
-    legacy = {'AI report & chat': 'AI analyst', 'SQL explorer': 'Data & audit'}
+    legacy = {'AI report & chat': 'AI analyst', 'SQL explorer': 'Data & audit', 'Import CSV': 'Upload your data'}
     if ss.get('page') in legacy:
         ss.page = legacy[ss.page]
     ss.setdefault('page', 'Overview')
