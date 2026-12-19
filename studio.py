@@ -94,15 +94,60 @@ if page == 'Upload your data':
     with up_left:
         st.markdown('#### Upload & submit orders CSV')
         st.caption('UTF-8 CSV · Maximum 3 MB enforced · Non-sensitive order records only.')
-        file = st.file_uploader(
-            'Drag and drop your orders CSV here',
-            type='csv',
-            label_visibility='collapsed',
-            key='whydrop_csv_uploader',
-        )
-        if file is not None:
-            ss['uploaded_csv_raw'] = file.getvalue()
-            ss['uploaded_csv_name'] = file.name
+        try:
+            picker = st.components.v2.component(
+                'csvpicker',
+                html=(
+                    '<label class="wd-drop">'
+                    '<input type="file" accept=".csv,text/csv" aria-label="Choose CSV file">'
+                    '<span class="wd-hint">Max 3 MB · UTF-8 CSV</span>'
+                    '<div class="wd-status" role="status"></div>'
+                    '</label>'
+                ),
+                css="""
+                .wd-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#f1fbf9;border:2px dashed #5fb3a8;border-radius:16px;padding:28px 18px;text-align:center;cursor:pointer;font-family:'Inter',system-ui,sans-serif}
+                .wd-drop input{max-width:100%;color:#163d44;font-size:13.5px}
+                .wd-drop input::file-selector-button{background:linear-gradient(125deg,#07776e,#0b9085);color:#fff;padding:10px 18px;border:0;border-radius:10px;cursor:pointer;margin-right:12px;font-weight:600;font-size:13.5px}
+                .wd-drop input::file-selector-button:hover{filter:brightness(1.06)}
+                .wd-hint{font-size:12px;color:#52657c}
+                .wd-status{font-size:12.5px;color:#a83236;font-weight:600;min-height:16px}
+                """,
+                js="""
+                export default function({parentElement,setStateValue}){
+                  const el=parentElement.querySelector('input');
+                  const msg=parentElement.querySelector('.wd-status');
+                  el.onchange=async()=>{
+                    const f=el.files&&el.files[0];
+                    if(!f){return;}
+                    if(f.size>3000000||!f.name.toLowerCase().endsWith('.csv')){
+                      msg.textContent='Please select a .csv file up to 3 MB.';
+                      setStateValue('csv','');
+                      return;
+                    }
+                    msg.style.color='#076453';
+                    msg.textContent='Selected: '+f.name;
+                    setStateValue('name',f.name);
+                    setStateValue('csv',await f.text());
+                  };
+                }
+                """,
+            )
+            chosen = picker(key='whydrop_csvpicker', on_csv_change=lambda: None, on_name_change=lambda: None)
+            picked_csv = getattr(chosen, 'csv', None) or ''
+            picked_name = getattr(chosen, 'name', None) or ''
+            if picked_csv:
+                ss['uploaded_csv_raw'] = picked_csv.encode('utf-8')
+                ss['uploaded_csv_name'] = picked_name or 'Uploaded CSV'
+        except Exception:
+            file = st.file_uploader(
+                'Drag and drop your orders CSV here',
+                type='csv',
+                label_visibility='collapsed',
+                key='whydrop_csv_uploader',
+            )
+            if file is not None:
+                ss['uploaded_csv_raw'] = file.getvalue()
+                ss['uploaded_csv_name'] = file.name
         with st.expander('Or paste CSV data directly'):
             pasted = st.text_area(
                 'Paste CSV rows',
@@ -114,7 +159,7 @@ if page == 'Upload your data':
             if pasted.strip():
                 ss['uploaded_csv_raw'] = pasted.strip().encode('utf-8')
                 ss['uploaded_csv_name'] = 'Pasted CSV'
-        raw = file.getvalue() if file is not None else (pasted.strip().encode('utf-8') if pasted.strip() else ss.get('uploaded_csv_raw', b''))
+        raw = ss.get('uploaded_csv_raw', b'')
         if raw:
             try:
                 if len(raw) > 3000000:
