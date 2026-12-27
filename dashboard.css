@@ -472,7 +472,7 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
   }
   .st-key-mobile_header [data-testid=stButton] button [data-testid=stIconMaterial]{font-size:16px!important}
 
-  /* Fixed bottom navigation bar */
+  /* Fixed bottom navigation bar — 5 strictly equal-sized tabs */
   .st-key-mobile_bottom_nav{
     display:block!important;
     position:fixed!important;
@@ -480,54 +480,61 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
     width:100%!important;
     z-index:9999!important;
     background:#ffffff!important;
-    border-top:1px solid #dce5ee!important;
-    padding:6px 6px max(8px, env(safe-area-inset-bottom, 0px))!important;
-    box-shadow:0 -4px 16px rgba(15,33,54,0.08);
+    border-top:1px solid #d9e2ec!important;
+    padding:7px 8px max(9px, env(safe-area-inset-bottom, 0px))!important;
+    box-shadow:0 -2px 14px rgba(15,33,54,0.06);
     transform:translateZ(0);
     -webkit-transform:translateZ(0);
   }
   .st-key-mobile_bottom_nav [data-testid=stHorizontalBlock]{
     display:grid!important;
     grid-template-columns:repeat(5,minmax(0,1fr))!important;
-    gap:4px!important;
+    gap:6px!important;
     align-items:stretch!important;
+    width:100%!important;
   }
-  .st-key-mobile_bottom_nav [data-testid=stColumn]{
+  .st-key-mobile_bottom_nav [data-testid=stColumn],
+  .st-key-mobile_bottom_nav .st-key-mbnav_upload_slot,
+  .st-key-mobile_bottom_nav [data-testid=stVerticalBlock],
+  .st-key-mobile_bottom_nav [data-testid=stElementContainer]{
+    width:100%!important;min-width:0!important;margin:0!important;padding:0!important;gap:0!important;flex:none!important;
+  }
+  .st-key-mobile_bottom_nav [data-testid=stButton]{width:100%!important;margin:0!important}
+  .st-key-mobile_bottom_nav [data-testid=stButton] button,
+  .st-key-mobile_bottom_nav .st-key-mbnav_upload_slot [data-testid=stButton] button{
     width:100%!important;
     min-width:0!important;
-    flex:none!important;
-  }
-  .st-key-mobile_bottom_nav [data-testid=stElementContainer]{margin:0!important;width:100%!important}
-  .st-key-mobile_bottom_nav [data-testid=stButton] button,
-  .st-key-mobile_bottom_nav [data-testid=stPopover] button{
-    width:100%!important;
-    min-height:48px!important;
-    height:48px!important;
-    padding:5px 2px!important;
-    border-radius:10px!important;
+    height:52px!important;
+    min-height:52px!important;
+    max-height:52px!important;
+    padding:6px 2px!important;
+    margin:0!important;
+    border-radius:11px!important;
     border:1px solid transparent!important;
     background:transparent!important;
     box-shadow:none!important;
+    box-sizing:border-box!important;
     display:flex!important;
     flex-direction:column!important;
     align-items:center!important;
     justify-content:center!important;
-    gap:2px!important;
+    gap:3px!important;
     color:#52657c!important;
   }
-  .st-key-mobile_bottom_nav [data-testid=stButton] button span,
-  .st-key-mobile_bottom_nav [data-testid=stPopover] button span{
-    display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;line-height:1.1!important;
+  .st-key-mobile_bottom_nav [data-testid=stButton] button:hover{
+    background:#f4f7fa!important;
   }
-  .st-key-mobile_bottom_nav [data-testid=stButton] button p,
-  .st-key-mobile_bottom_nav [data-testid=stPopover] button p{
-    font-size:10.5px!important;font-weight:600!important;line-height:1.1!important;margin:0!important;color:#52657c!important;white-space:nowrap!important;letter-spacing:-0.01em!important;
+  .st-key-mobile_bottom_nav [data-testid=stButton] button span{
+    display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;line-height:1!important;margin:0!important;
+  }
+  .st-key-mobile_bottom_nav [data-testid=stButton] button p{
+    font-size:10.5px!important;font-weight:600!important;line-height:1!important;margin:0!important;color:#52657c!important;white-space:nowrap!important;letter-spacing:-0.01em!important;
   }
   .st-key-mobile_bottom_nav [data-testid=stButton] button:active{transform:scale(0.95)!important}
-  .st-key-mobile_bottom_nav [data-testid=stIconMaterial]{font-size:18px!important;line-height:1!important;color:#52657c!important}
+  .st-key-mobile_bottom_nav [data-testid=stIconMaterial]{font-size:19px!important;line-height:1!important;color:#52657c!important}
   .st-key-mobile_bottom_nav [data-testid=stButton] button[kind=primary]{
-    background:#eaf6f3!important;
-    border-color:#bfe4dc!important;
+    background:#e8f5f2!important;
+    border-color:#bfe3db!important;
   }
   .st-key-mobile_bottom_nav [data-testid=stButton] button[kind=primary] :is(p,span,[data-testid=stIconMaterial]){
     color:#087c73!important;
@@ -535,17 +542,10 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
   .st-key-mobile_bottom_nav .st-key-mbnav_upload_slot [data-testid=stButton] button[kind=primary]{
     background:#087c73!important;
     border-color:#087c73!important;
-    box-shadow:0 2px 8px rgba(8,124,115,0.28)!important;
+    box-shadow:0 2px 6px rgba(8,124,115,0.22)!important;
   }
   .st-key-mobile_bottom_nav .st-key-mbnav_upload_slot [data-testid=stButton] button[kind=primary] :is(p,span,[data-testid=stIconMaterial]){
     color:#ffffff!important;
-  }
-  .st-key-mobile_bottom_nav [data-testid=stPopover] button svg{width:14px!important;height:14px!important;color:#52657c!important}
-  .stMain:has(.mnav-more-active) .st-key-mobile_bottom_nav [data-testid=stPopover] button{
-    background:#eaf6f3!important;border-color:#bfe4dc!important;
-  }
-  .stMain:has(.mnav-more-active) .st-key-mobile_bottom_nav [data-testid=stPopover] button :is(p,span,svg){
-    color:#087c73!important;
   }
 }
 
