@@ -567,3 +567,38 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
   }
   .stMain button:active:not(:disabled){transform:scale(0.98)!important}
 }
+
+/* Vega-Lite chart tooltips: crisp light BI theme (never dark/unreadable in OS dark mode) */
+#vg-tooltip-element,
+#vg-tooltip-element.vg-tooltip,
+#vg-tooltip-element.dark-theme{
+  background:#ffffff!important;
+  color:#0f2136!important;
+  border:1px solid #d5dfe9!important;
+  border-radius:10px!important;
+  padding:8px 11px!important;
+  box-shadow:0 8px 24px rgba(15,33,54,0.12)!important;
+  font-family:'DM Sans',-apple-system,BlinkMacSystemFont,sans-serif!important;
+  font-size:12px!important;
+}
+#vg-tooltip-element table{margin:0!important;border-spacing:0!important}
+#vg-tooltip-element table tr td.key{
+  color:#52657c!important;
+  font-weight:500!important;
+  padding:2px 10px 2px 0!important;
+}
+#vg-tooltip-element table tr td.value{
+  color:#0f2136!important;
+  font-weight:700!important;
+  padding:2px 0!important;
+  font-variant-numeric:tabular-nums!important;
+}
+/* Prevent hover-only chart tooltips from getting stuck on touch screens */
+@media(hover:none) and (pointer:coarse){
+  #vg-tooltip-element,
+  #vg-tooltip-element.visible{
+    display:none!important;
+    opacity:0!important;
+    pointer-events:none!important;
+  }
+}
