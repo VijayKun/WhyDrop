@@ -433,7 +433,7 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
     margin:0!important;padding:0!important;height:0!important;min-height:0!important;
   }
 
-  /* Sticky top app bar — clean brand + status pill, no corner menu button */
+  /* Sticky top app bar — brand + status on left, Audit button on right */
   .st-key-mobile_header{
     display:block!important;
     position:fixed!important;
@@ -441,20 +441,36 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
     z-index:9999!important;
     background:#0b1f33!important;
     border-bottom:1px solid #1d364e!important;
-    padding:max(10px, env(safe-area-inset-top, 0px)) 14px 10px!important;
+    padding:max(9px, env(safe-area-inset-top, 0px)) 12px 9px!important;
     box-shadow:0 2px 10px rgba(11,31,51,0.16);
     transform:translateZ(0);
   }
+  .st-key-mobile_header [data-testid=stHorizontalBlock]{
+    flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important;
+  }
+  .st-key-mobile_header [data-testid=stColumn]{width:auto!important;min-width:0!important;flex:1 1 auto!important}
+  .st-key-mobile_header [data-testid=stColumn]:last-child{flex:0 0 auto!important;width:auto!important}
   .st-key-mobile_header [data-testid=stElementContainer],
   .st-key-mobile_header [data-testid=stMarkdownContainer]{margin:0!important}
-  .m-header-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
   .m-brand{display:flex;align-items:center;gap:10px;min-width:0}
   .m-brand img{width:28px!important;height:28px!important;flex-shrink:0}
   .m-brand div{min-width:0}
   .m-brand strong{display:block;font-family:var(--font-display);font-size:15.5px;font-weight:700;color:#fff;line-height:1.15;letter-spacing:-0.02em}
-  .m-brand span{display:block;font-size:11px;color:#9bb6cd;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .m-status{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#9ef0e2;background:#143547;border:1px solid #245762;padding:4px 10px;border-radius:999px;white-space:nowrap;flex-shrink:0}
-  .m-status i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#39c7af}
+  .m-brand span{display:flex;align-items:center;gap:5px;font-size:11px;color:#9bb6cd;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .m-brand i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#39c7af;flex-shrink:0}
+  .st-key-mobile_header [data-testid=stButton] button{
+    min-height:38px!important;height:38px!important;padding:0 11px!important;
+    border-radius:8px!important;white-space:nowrap!important;
+    background:#153048!important;border:1px solid #264867!important;color:#d6e7f5!important;
+    gap:5px!important;
+  }
+  .st-key-mobile_header [data-testid=stButton] button[kind=primary]{
+    background:#087c73!important;border-color:#087c73!important;color:#fff!important;
+  }
+  .st-key-mobile_header [data-testid=stButton] button :is(p,span,[data-testid=stIconMaterial]){
+    color:inherit!important;font-size:12px!important;font-weight:600!important;line-height:1!important;margin:0!important;
+  }
+  .st-key-mobile_header [data-testid=stButton] button [data-testid=stIconMaterial]{font-size:16px!important}
 
   /* Fixed bottom navigation bar */
   .st-key-mobile_bottom_nav{
@@ -472,8 +488,8 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
   }
   .st-key-mobile_bottom_nav [data-testid=stHorizontalBlock]{
     display:grid!important;
-    grid-template-columns:repeat(6,minmax(0,1fr))!important;
-    gap:2px!important;
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    gap:4px!important;
     align-items:stretch!important;
   }
   .st-key-mobile_bottom_nav [data-testid=stColumn]{
@@ -505,7 +521,7 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
   }
   .st-key-mobile_bottom_nav [data-testid=stButton] button p,
   .st-key-mobile_bottom_nav [data-testid=stPopover] button p{
-    font-size:9.5px!important;font-weight:600!important;line-height:1.1!important;margin:0!important;color:#52657c!important;white-space:nowrap!important;letter-spacing:-0.01em!important;
+    font-size:10.5px!important;font-weight:600!important;line-height:1.1!important;margin:0!important;color:#52657c!important;white-space:nowrap!important;letter-spacing:-0.01em!important;
   }
   .st-key-mobile_bottom_nav [data-testid=stButton] button:active{transform:scale(0.95)!important}
   .st-key-mobile_bottom_nav [data-testid=stIconMaterial]{font-size:18px!important;line-height:1!important;color:#52657c!important}

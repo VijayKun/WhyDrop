@@ -89,7 +89,7 @@ def nav():
 
 
 def mobile_header(engine, page, demo=True):
-    """Sticky mobile-only app header with branding, active page, and engine status (navigation lives in bottom bar)."""
+    """Sticky mobile-only app header with branding, status pill, and top-right Audit button."""
     mark = image(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">'
         '<path fill="#54e0cf" d="M20 1C14 11 1 19 3 29L15 16l6 6 10-9Z"/>'
@@ -98,17 +98,26 @@ def mobile_header(engine, page, demo=True):
     )
     short_engine = 'Snowflake' if engine == 'Snowflake' else 'Local'
     with st.container(key='mobile_header'):
-        markup(
-            f'<div class="m-header-row">'
-            f'<div class="m-brand">{mark}'
-            f'<div><strong>WhyDrop</strong><span>{html.escape(page)}</span></div></div>'
-            f'<span class="m-status"><i></i>{short_engine}</span>'
-            f'</div>'
-        )
+        c_brand, c_audit = st.columns([3.8, 1.3], vertical_alignment='center', gap='small')
+        with c_brand:
+            markup(
+                f'<div class="m-brand">{mark}'
+                f'<div><strong>WhyDrop</strong><span>{html.escape(page)} · <i></i>{short_engine}</span></div></div>'
+            )
+        with c_audit:
+            st.button(
+                'Audit',
+                icon=':material/verified_user:',
+                width='stretch',
+                type='primary' if page == 'Data & audit' else 'secondary',
+                key='mhdr_audit',
+                on_click=_go,
+                args=('Data & audit',),
+            )
 
 
 def mobile_bottom_nav(demo=True):
-    """Fixed mobile-only 6-tab bottom navigation bar with center highlighted Upload and Audit on the right."""
+    """Fixed mobile-only 5-tab bottom navigation bar with highlighted center Upload."""
     current = _normalize_page()
     items = [
         ('Overview', 'Overview', 'space_dashboard', False),
@@ -116,10 +125,9 @@ def mobile_bottom_nav(demo=True):
         ('Upload', 'Upload your data', 'upload_file', True),
         ('What-if', 'What-if lab', 'tune', False),
         ('AI', 'AI analyst', 'auto_awesome', False),
-        ('Audit', 'Data & audit', 'verified_user', False),
     ]
     with st.container(key='mobile_bottom_nav'):
-        cols = st.columns(6, gap='small')
+        cols = st.columns(5, gap='small')
         for col, (short_lbl, target, icon, is_cta) in zip(cols, items):
             with col:
                 if is_cta:
