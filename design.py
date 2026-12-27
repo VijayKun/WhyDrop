@@ -108,38 +108,62 @@ def mobile_header(engine, page, demo=True):
 
 
 def mobile_bottom_nav(demo=True):
-    """Fixed mobile-only bottom navigation bar reusing Streamlit buttons and session_state.page."""
+    """Fixed mobile-only bottom navigation bar with highlighted center Upload action."""
     current = _normalize_page()
-    primary_tabs = [
-        ('Overview', 'Overview', 'space_dashboard'),
-        ('Evidence', 'Order evidence', 'receipt_long'),
-        ('What-if', 'What-if lab', 'tune'),
-        ('AI', 'AI analyst', 'auto_awesome'),
-    ]
-    more_active = current in ('Upload your data', 'Data & audit')
+    more_active = current in ('What-if lab', 'Data & audit')
     with st.container(key='mobile_bottom_nav'):
         cols = st.columns(5, gap='small')
-        for col, (short_lbl, target, icon) in zip(cols[:4], primary_tabs):
-            with col:
+        with cols[0]:
+            st.button(
+                'Overview',
+                icon=':material/space_dashboard:',
+                width='stretch',
+                type='primary' if current == 'Overview' else 'secondary',
+                key='mbnav_Overview',
+                on_click=_go,
+                args=('Overview',),
+            )
+        with cols[1]:
+            st.button(
+                'Evidence',
+                icon=':material/receipt_long:',
+                width='stretch',
+                type='primary' if current == 'Order evidence' else 'secondary',
+                key='mbnav_Order evidence',
+                on_click=_go,
+                args=('Order evidence',),
+            )
+        with cols[2]:
+            with st.container(key='mbnav_upload_slot'):
                 st.button(
-                    short_lbl,
-                    icon=f':material/{icon}:',
+                    'Upload',
+                    icon=':material/upload_file:',
                     width='stretch',
-                    type='primary' if current == target else 'secondary',
-                    key=f'mbnav_{target}',
+                    type='primary',
+                    key='mbnav_Upload',
                     on_click=_go,
-                    args=(target,),
+                    args=('Upload your data',),
                 )
+        with cols[3]:
+            st.button(
+                'AI',
+                icon=':material/auto_awesome:',
+                width='stretch',
+                type='primary' if current == 'AI analyst' else 'secondary',
+                key='mbnav_AI analyst',
+                on_click=_go,
+                args=('AI analyst',),
+            )
         with cols[4]:
             with st.popover('More', width='stretch'):
                 st.button(
-                    'Upload your data',
-                    icon=':material/upload_file:',
+                    'What-if lab',
+                    icon=':material/tune:',
                     width='stretch',
-                    type='primary' if current == 'Upload your data' else 'secondary',
-                    key='mbmore_upload',
+                    type='primary' if current == 'What-if lab' else 'secondary',
+                    key='mbmore_whatif',
                     on_click=_go,
-                    args=('Upload your data',),
+                    args=('What-if lab',),
                 )
                 st.button(
                     'Data & audit',

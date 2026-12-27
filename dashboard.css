@@ -511,6 +511,14 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
   .st-key-mobile_bottom_nav [data-testid=stButton] button[kind=primary] :is(p,span,[data-testid=stIconMaterial]){
     color:#087c73!important;
   }
+  .st-key-mobile_bottom_nav .st-key-mbnav_upload_slot [data-testid=stButton] button[kind=primary]{
+    background:#087c73!important;
+    border-color:#087c73!important;
+    box-shadow:0 2px 8px rgba(8,124,115,0.28)!important;
+  }
+  .st-key-mobile_bottom_nav .st-key-mbnav_upload_slot [data-testid=stButton] button[kind=primary] :is(p,span,[data-testid=stIconMaterial]){
+    color:#ffffff!important;
+  }
   .st-key-mobile_bottom_nav [data-testid=stPopover] button svg{width:14px!important;height:14px!important;color:#52657c!important}
   .stMain:has(.mnav-more-active) .st-key-mobile_bottom_nav [data-testid=stPopover] button{
     background:#eaf6f3!important;border-color:#bfe4dc!important;
