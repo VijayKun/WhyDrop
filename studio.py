@@ -1,6 +1,7 @@
 import base64
 import html
 from datetime import datetime
+from pathlib import Path
 
 import altair as alt
 import pandas as pd
@@ -9,7 +10,7 @@ import warehouse as w
 
 st.set_page_config(
     page_title='WhyDrop · Delivery Intelligence',
-    page_icon='📉',
+    page_icon=str(Path(__file__).with_name('favicon.svg')),
     layout='wide',
     initial_sidebar_state='auto',
 )
@@ -69,6 +70,8 @@ with st.sidebar:
         st.rerun()
     sidebar_footer()
 
+
+ui.mobile_header(engine, page, demo=demo)
 
 if page == 'Upload your data':
     ui.markup(f'<div class="crumb">WhyDrop　 /　 Workspace　 /　 Upload your data<span class="status"><i></i>{engine}</span></div>')
@@ -239,6 +242,7 @@ if page == 'Upload your data':
             hide_index=True,
             width='stretch',
         )
+    ui.mobile_bottom_nav(demo=demo)
     st.stop()
 
 
@@ -857,3 +861,5 @@ elif page == 'Data & audit':
         '<p><b>Simulation note:</b> What-if estimates apply the observed on-time average rating to shifted late orders and assume order volume remains constant.</p>'
         '</div>'
     )
+
+ui.mobile_bottom_nav(demo=demo)

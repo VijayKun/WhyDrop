@@ -28,56 +28,159 @@ def logo():
     markup(f'<div class="brand">{mark}<div>WhyDrop<small>Delivery Intelligence</small></div></div>')
 
 
-def nav():
-    groups = [
-        (
-            'Investigate',
-            [
-                ('Overview', 'space_dashboard'),
-                ('Order evidence', 'receipt_long'),
-                ('What-if lab', 'tune'),
-            ],
-        ),
-        (
-            'Intelligence',
-            [
-                ('AI analyst', 'auto_awesome'),
-            ],
-        ),
-        (
-            'Workspace',
-            [
-                ('Upload your data', 'upload_file'),
-                ('Data & audit', 'verified_user'),
-            ],
-        ),
-    ]
+ALL_PAGES = [
+    ('Overview', 'space_dashboard'),
+    ('Order evidence', 'receipt_long'),
+    ('What-if lab', 'tune'),
+    ('AI analyst', 'auto_awesome'),
+    ('Upload your data', 'upload_file'),
+    ('Data & audit', 'verified_user'),
+]
+
+_NAV_GROUPS = [
+    ('Investigate', ALL_PAGES[0:3]),
+    ('Intelligence', ALL_PAGES[3:4]),
+    ('Workspace', ALL_PAGES[4:6]),
+]
+
+_LEGACY_PAGES = {
+    'AI report & chat': 'AI analyst',
+    'SQL explorer': 'Data & audit',
+    'Import CSV': 'Upload your data',
+}
+
+
+def _go(name):
+    st.session_state.page = name
+
+
+def _normalize_page():
     ss = st.session_state
-    # Normalize legacy page names seamlessly
-    legacy = {'AI report & chat': 'AI analyst', 'SQL explorer': 'Data & audit', 'Import CSV': 'Upload your data'}
-    if ss.get('page') in legacy:
-        ss.page = legacy[ss.page]
+    if ss.get('page') in _LEGACY_PAGES:
+        ss.page = _LEGACY_PAGES[ss.page]
     ss.setdefault('page', 'Overview')
+    return ss.page
 
-    def go(name):
-        ss.page = name
 
+def _restore_olist():
+    import warehouse as w
+    st.session_state.table = w.default
+    st.session_state.page = 'Overview'
+
+
+def nav():
+    current = _normalize_page()
     idx = 0
     with st.container(key='navigation', gap=None):
-        for group_label, items in groups:
+        for group_label, items in _NAV_GROUPS:
             markup(f'<div class="sectionlabel">{group_label}</div>')
             for name, icon in items:
                 st.button(
                     name,
                     icon=f':material/{icon}:',
                     width='stretch',
-                    type='primary' if name == ss.page else 'secondary',
+                    type='primary' if name == current else 'secondary',
                     key=f'nav{idx}',
-                    on_click=go,
+                    on_click=_go,
                     args=(name,),
                 )
                 idx += 1
-    return ss.page
+    return current
+
+
+def mobile_header(engine, page, demo=True):
+    """Sticky mobile-only app header with branding, active engine dot, and full 6-page menu popover."""
+    mark = image(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">'
+        '<path fill="#54e0cf" d="M20 1C14 11 1 19 3 29L15 16l6 6 10-9Z"/>'
+        '<path fill="#e3fffc" d="m6 33 9-10 6 6 13-13C44 34 20 47 6 33Z"/>'
+        '</svg>'
+    )
+    short_engine = 'Snowflake' if engine == 'Snowflake' else 'Local'
+    with st.container(key='mobile_header'):
+        c_brand, c_menu = st.columns([4.2, 1], vertical_alignment='center', gap='small')
+        with c_brand:
+            markup(
+                f'<div class="m-brand">{mark}'
+                f'<div><strong>WhyDrop</strong><span>{html.escape(page)} · <i></i>{short_engine}</span></div></div>'
+            )
+        with c_menu:
+            with st.popover('☰', help='All pages'):
+                for name, icon in ALL_PAGES:
+                    st.button(
+                        name,
+                        icon=f':material/{icon}:',
+                        width='stretch',
+                        type='primary' if name == page else 'secondary',
+                        key=f'mmenu_{name}',
+                        on_click=_go,
+                        args=(name,),
+                    )
+                if not demo:
+                    st.divider()
+                    st.button(
+                        'Restore Olist dataset',
+                        icon=':material/restart_alt:',
+                        width='stretch',
+                        key='mmenu_restore',
+                        on_click=_restore_olist,
+                    )
+
+
+def mobile_bottom_nav(demo=True):
+    """Fixed mobile-only bottom navigation bar reusing Streamlit buttons and session_state.page."""
+    current = _normalize_page()
+    primary_tabs = [
+        ('Overview', 'Overview', 'space_dashboard'),
+        ('Evidence', 'Order evidence', 'receipt_long'),
+        ('What-if', 'What-if lab', 'tune'),
+        ('AI', 'AI analyst', 'auto_awesome'),
+    ]
+    more_active = current in ('Upload your data', 'Data & audit')
+    with st.container(key='mobile_bottom_nav'):
+        cols = st.columns(5, gap='small')
+        for col, (short_lbl, target, icon) in zip(cols[:4], primary_tabs):
+            with col:
+                st.button(
+                    short_lbl,
+                    icon=f':material/{icon}:',
+                    width='stretch',
+                    type='primary' if current == target else 'secondary',
+                    key=f'mbnav_{target}',
+                    on_click=_go,
+                    args=(target,),
+                )
+        with cols[4]:
+            with st.popover('More', width='stretch'):
+                st.button(
+                    'Upload your data',
+                    icon=':material/upload_file:',
+                    width='stretch',
+                    type='primary' if current == 'Upload your data' else 'secondary',
+                    key='mbmore_upload',
+                    on_click=_go,
+                    args=('Upload your data',),
+                )
+                st.button(
+                    'Data & audit',
+                    icon=':material/verified_user:',
+                    width='stretch',
+                    type='primary' if current == 'Data & audit' else 'secondary',
+                    key='mbmore_audit',
+                    on_click=_go,
+                    args=('Data & audit',),
+                )
+                if not demo:
+                    st.divider()
+                    st.button(
+                        'Restore Olist dataset',
+                        icon=':material/restart_alt:',
+                        width='stretch',
+                        key='mbmore_restore',
+                        on_click=_restore_olist,
+                    )
+    if more_active:
+        markup('<span class="mnav-more-active" hidden></span>')
 
 
 def metrics(months, i, rate):
