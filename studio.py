@@ -553,7 +553,7 @@ elif page == 'AI analyst':
     report_data = ss.get(key + 'report_data')
     history = ss.get(hist_key, [])
     has_output = bool(report_data or history)
-    consent = demo or ss.get('consent' + t, False)
+    consent = True
     gen = False
     chat = False
     mode_key = f'ai_mode_{t}_{selected}'
@@ -644,12 +644,6 @@ elif page == 'AI analyst':
                     disabled=not (question.strip() and consent),
                     key=f'send_{t}_{selected}',
                 )
-
-        if not demo:
-            consent = st.checkbox(
-                'Send this imported dataset’s aggregate summaries to Google for this request.',
-                key='consent' + t,
-            )
 
         mode_guidance = {
             'Instant': 'Keep the answer crisp and executive-ready.',
