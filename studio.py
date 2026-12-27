@@ -72,6 +72,7 @@ with st.sidebar:
 
 
 ui.mobile_header(engine, page, demo=demo)
+ui.mobile_bottom_nav(demo=demo)
 
 if page == 'Upload your data':
     ui.markup(f'<div class="crumb">WhyDrop　 /　 Workspace　 /　 Upload your data<span class="status"><i></i>{engine}</span></div>')
@@ -242,7 +243,6 @@ if page == 'Upload your data':
             hide_index=True,
             width='stretch',
         )
-    ui.mobile_bottom_nav(demo=demo)
     st.stop()
 
 
@@ -861,5 +861,3 @@ elif page == 'Data & audit':
         '<p><b>Simulation note:</b> What-if estimates apply the observed on-time average rating to shifted late orders and assume order volume remains constant.</p>'
         '</div>'
     )
-
-ui.mobile_bottom_nav(demo=demo)

@@ -423,10 +423,14 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
   .crumb{display:none!important}
 
   .stMainBlockContainer{
-    padding-top:70px!important;
+    padding-top:20px!important;
     padding-bottom:calc(92px + env(safe-area-inset-bottom, 0px))!important;
     padding-left:14px!important;
     padding-right:14px!important;
+  }
+  .stMain [data-testid=stElementContainer]:has(.st-key-mobile_header),
+  .stMain [data-testid=stElementContainer]:has(.st-key-mobile_bottom_nav){
+    margin:0!important;padding:0!important;height:0!important;min-height:0!important;
   }
 
   /* Sticky top app bar — clean brand + status pill, no corner menu button */
