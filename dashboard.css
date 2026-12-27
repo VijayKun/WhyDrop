@@ -311,3 +311,106 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
 @media(max-width:1100px){.kpi{padding:2px 14px}.st-key-trend,.compare,.surface,.insight{padding:18px!important}.workflow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:940px){.kpis{grid-template-columns:1fr 1fr}.kpi:nth-child(2){border-right:0}.kpi:nth-child(-n+2){border-bottom:1px solid #e7edf4;padding-bottom:16px}.kpi{margin:12px 0}.compare,.st-key-trend{min-height:0}.value{font-size:26px}.hero{flex-direction:column;align-items:flex-start}.hero-badge{text-align:left}.ai-msg-user{max-width:100%}}
 @media(max-width:650px){.stMainBlockContainer{padding:50px 14px 32px}.stApp .stMain h1{font-size:26px}.tinybar{display:none}.crumb{gap:7px;font-size:12px}.status{font-size:11px}.kpi{padding:2px 10px}.whatif-grid,.audit-grid,.workflow-grid,.upload-steps,.ai-ctx-grid{grid-template-columns:1fr}.ai-stage-head h2{font-size:26px!important}.st-key-ai_composer{border-radius:22px!important;padding:8px 10px!important}.st-key-ai_composer [data-testid=stHorizontalBlock]{flex-wrap:wrap!important}}
+
+/* Mobile & Tablet Responsive Overrides (<= 768px; desktop untouched) */
+@media(max-width:768px){
+  .stApp,.stMain{overflow-x:clip!important}
+  .stApp [data-testid=stSidebar]{max-width:82vw!important}
+  .stApp [data-testid=stSidebar] .st-key-navigation button,
+  .stApp [data-testid=stSidebar] .st-key-navigation button[kind=primary],
+  .stApp [data-testid=stSidebar] .st-key-navigation button[kind=secondary]{min-height:44px!important;height:44px!important}
+  .stMain [data-testid=stButton] button{min-height:44px!important}
+  .stMain [data-testid=stSelectbox] [data-baseweb=select]>div{min-height:44px!important;min-width:136px!important}
+  .stMain [data-testid=stTextInput] input{font-size:16px!important}
+  .stMain [data-testid=stTextArea] textarea{font-size:14px!important}
+  .stMain [data-testid=stSlider]{padding-top:8px!important;padding-bottom:10px!important}
+  .stMain [data-testid=stSlider] [data-testid=stWidgetLabel]{margin-bottom:28px!important}
+  .stMain [data-testid=stSliderThumbValue]{top:-30px!important}
+  .hero{padding:22px 24px}
+  .ring{width:148px!important;height:148px!important}
+  .ring img{width:148px!important;height:148px!important}
+  .ring strong{font-size:24px!important}
+  .stMain [data-testid=stHorizontalBlock]:has(.st-key-trend),
+  .stMain [data-testid=stHorizontalBlock]:has(h1){flex-direction:column!important;gap:10px!important}
+  .stMain [data-testid=stHorizontalBlock]:has(.st-key-trend)>[data-testid=stColumn],
+  .stMain [data-testid=stHorizontalBlock]:has(h1)>[data-testid=stColumn]{width:100%!important;flex:1 1 100%!important}
+}
+
+@media(max-width:650px){
+  .stMainBlockContainer{padding:46px 14px 40px!important}
+  .stApp .stMain h1{font-size:25px!important;line-height:1.2!important}
+  .subtitle{font-size:13px!important;margin-bottom:10px!important;line-height:1.45!important}
+  .crumb{flex-wrap:wrap!important;gap:5px 8px!important;font-size:11.5px!important;padding-bottom:10px!important;margin-bottom:10px!important}
+  .status{font-size:11px!important;padding:3px 10px!important;margin-left:auto!important}
+
+  /* Hero & featured cards */
+  .hero{padding:20px 18px!important;border-radius:16px!important;gap:14px!important;margin:12px 0 16px!important}
+  .hero-eyebrow{font-size:10.5px!important;margin-bottom:6px!important}
+  .stApp [data-testid=stMain] .hero h2{font-size:22px!important;line-height:1.24!important}
+  .stApp [data-testid=stMain] .hero p{font-size:13.5px!important;line-height:1.5!important}
+  .hero-badge{padding:10px 14px!important;min-width:0!important;border-radius:12px!important}
+  .hero-badge strong{font-size:22px!important}
+
+  /* KPI cards & charts */
+  .kpis{margin:14px 0 16px!important;border-radius:16px!important}
+  .kpi{padding:2px 12px!important;margin:12px 0!important}
+  .metrichead{font-size:12px!important;gap:6px!important}
+  .value{font-size:23px!important;margin:6px 0!important}
+  .value small{font-size:14px!important}
+  .prior{font-size:11.5px!important}
+  .st-key-trend,.compare,.surface,.insight{padding:18px!important;border-radius:16px!important;margin-bottom:14px!important}
+  .ring{width:152px!important;height:152px!important}
+  .ring img{width:152px!important;height:152px!important}
+  .ring strong{font-size:25px!important}
+  .panel{padding:22px 20px!important;border-radius:16px!important}
+  .panel b{font-size:38px!important}
+
+  /* What-if / Upload / Audit cards */
+  .whatif-stat,.audit-card,.upload-step,.wf-card{padding:15px 16px!important;border-radius:14px!important}
+  .whatif-stat strong,.audit-card strong{font-size:21px!important}
+  .stMain [data-testid=stFileUploaderDropzone]{padding:22px 14px!important}
+  .upload-ok{padding:11px 14px!important;font-size:13px!important}
+
+  /* AI Analyst — clean 2-row mobile composer */
+  .st-key-ai_stage{padding:0!important}
+  .ai-stage-head{padding:18px 8px 14px!important}
+  .ai-stage-head h2{font-size:25px!important}
+  .ai-stage-head p{font-size:13px!important}
+  .st-key-ai_composer{border-radius:20px!important;padding:10px 12px!important}
+  .st-key-ai_composer [data-testid=stHorizontalBlock]{
+    display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+    gap:8px!important;row-gap:10px!important;
+  }
+  .st-key-ai_composer [data-testid=stHorizontalBlock]>[data-testid=stColumn]:nth-child(2){
+    order:1!important;flex:1 1 100%!important;width:100%!important;
+    padding-bottom:6px!important;border-bottom:1px solid #edf2f6!important;
+  }
+  .st-key-ai_composer [data-testid=stHorizontalBlock]>[data-testid=stColumn]:nth-child(1){
+    order:2!important;flex:0 0 40px!important;width:40px!important;
+  }
+  .st-key-ai_composer [data-testid=stHorizontalBlock]>[data-testid=stColumn]:nth-child(3){
+    order:3!important;flex:1 1 120px!important;width:auto!important;min-width:120px!important;
+  }
+  .st-key-ai_composer [data-testid=stHorizontalBlock]>[data-testid=stColumn]:nth-child(4){
+    order:4!important;flex:0 0 42px!important;width:42px!important;margin-left:auto!important;
+  }
+  .st-key-ai_composer [data-testid=stTextInput] input{font-size:15.5px!important;min-height:38px!important;padding:4px 2px!important}
+  .st-key-ai_composer [data-testid=stSelectbox] [data-baseweb=select]>div{min-height:38px!important;width:100%!important}
+  .st-key-ai_composer [data-testid=stPopover] button{width:40px!important;height:40px!important;min-height:40px!important}
+  .st-key-ai_composer [data-testid=stButton] button[kind=primary]{width:42px!important;height:42px!important;min-height:42px!important;margin-left:auto!important}
+  .st-key-ai_chips button{min-height:44px!important;padding:10px 14px!important;border-radius:14px!important}
+  .ai-brief-card{padding:16px!important}
+  .ai-brief-head{flex-direction:column!important;gap:8px!important}
+  .ai-msg-bot{padding:12px 14px!important}
+  .ai-msg-user{max-width:100%!important}
+}
+
+@media(max-width:360px){
+  .kpis{grid-template-columns:1fr!important}
+  .kpi,.kpi:nth-child(2),.kpi:nth-child(-n+2){
+    border-right:0!important;border-bottom:1px solid #e7edf4!important;
+    margin:0!important;padding:14px 16px!important;
+  }
+  .kpi:last-child{border-bottom:0!important}
+  .value{font-size:25px!important}
+}
