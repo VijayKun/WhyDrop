@@ -108,83 +108,41 @@ def mobile_header(engine, page, demo=True):
 
 
 def mobile_bottom_nav(demo=True):
-    """Fixed mobile-only bottom navigation bar with highlighted center Upload action."""
+    """Fixed mobile-only 6-tab bottom navigation bar with center highlighted Upload and Audit on the right."""
     current = _normalize_page()
-    more_active = current in ('What-if lab', 'Data & audit')
+    items = [
+        ('Overview', 'Overview', 'space_dashboard', False),
+        ('Evidence', 'Order evidence', 'receipt_long', False),
+        ('Upload', 'Upload your data', 'upload_file', True),
+        ('What-if', 'What-if lab', 'tune', False),
+        ('AI', 'AI analyst', 'auto_awesome', False),
+        ('Audit', 'Data & audit', 'verified_user', False),
+    ]
     with st.container(key='mobile_bottom_nav'):
-        cols = st.columns(5, gap='small')
-        with cols[0]:
-            st.button(
-                'Overview',
-                icon=':material/space_dashboard:',
-                width='stretch',
-                type='primary' if current == 'Overview' else 'secondary',
-                key='mbnav_Overview',
-                on_click=_go,
-                args=('Overview',),
-            )
-        with cols[1]:
-            st.button(
-                'Evidence',
-                icon=':material/receipt_long:',
-                width='stretch',
-                type='primary' if current == 'Order evidence' else 'secondary',
-                key='mbnav_Order evidence',
-                on_click=_go,
-                args=('Order evidence',),
-            )
-        with cols[2]:
-            with st.container(key='mbnav_upload_slot'):
-                st.button(
-                    'Upload',
-                    icon=':material/upload_file:',
-                    width='stretch',
-                    type='primary',
-                    key='mbnav_Upload',
-                    on_click=_go,
-                    args=('Upload your data',),
-                )
-        with cols[3]:
-            st.button(
-                'AI',
-                icon=':material/auto_awesome:',
-                width='stretch',
-                type='primary' if current == 'AI analyst' else 'secondary',
-                key='mbnav_AI analyst',
-                on_click=_go,
-                args=('AI analyst',),
-            )
-        with cols[4]:
-            with st.popover('More', width='stretch'):
-                st.button(
-                    'What-if lab',
-                    icon=':material/tune:',
-                    width='stretch',
-                    type='primary' if current == 'What-if lab' else 'secondary',
-                    key='mbmore_whatif',
-                    on_click=_go,
-                    args=('What-if lab',),
-                )
-                st.button(
-                    'Data & audit',
-                    icon=':material/verified_user:',
-                    width='stretch',
-                    type='primary' if current == 'Data & audit' else 'secondary',
-                    key='mbmore_audit',
-                    on_click=_go,
-                    args=('Data & audit',),
-                )
-                if not demo:
-                    st.divider()
+        cols = st.columns(6, gap='small')
+        for col, (short_lbl, target, icon, is_cta) in zip(cols, items):
+            with col:
+                if is_cta:
+                    with st.container(key='mbnav_upload_slot'):
+                        st.button(
+                            short_lbl,
+                            icon=f':material/{icon}:',
+                            width='stretch',
+                            type='primary',
+                            key='mbnav_Upload',
+                            on_click=_go,
+                            args=(target,),
+                        )
+                else:
                     st.button(
-                        'Restore Olist dataset',
-                        icon=':material/restart_alt:',
+                        short_lbl,
+                        icon=f':material/{icon}:',
                         width='stretch',
-                        key='mbmore_restore',
-                        on_click=_restore_olist,
+                        type='primary' if current == target else 'secondary',
+                        key=f'mbnav_{target}',
+                        on_click=_go,
+                        args=(target,),
                     )
-    if more_active:
-        markup('<span class="mnav-more-active" hidden></span>')
 
 
 def metrics(months, i, rate):

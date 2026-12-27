@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
 :root{
   --ink:#0f2136;
@@ -9,8 +9,8 @@
   --green:#087c73;
   --green-soft:#e2f5f0;
   --navy:#0b1f33;
-  --font-display:'Plus Jakarta Sans','Inter',system-ui,-apple-system,sans-serif;
-  --font-body:'Inter',system-ui,-apple-system,sans-serif;
+  --font-display:'Plus Jakarta Sans','DM Sans',system-ui,-apple-system,sans-serif;
+  --font-body:'DM Sans',system-ui,-apple-system,sans-serif;
   --shadow-sm:0 1px 2px rgba(12,32,51,0.04),0 4px 12px -4px rgba(12,32,51,0.05);
   --shadow-md:0 2px 6px rgba(12,32,51,0.04),0 12px 28px -14px rgba(12,32,51,0.10);
   --shadow-hero:0 14px 34px -16px rgba(11,31,51,0.42);
@@ -472,7 +472,7 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
   }
   .st-key-mobile_bottom_nav [data-testid=stHorizontalBlock]{
     display:grid!important;
-    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    grid-template-columns:repeat(6,minmax(0,1fr))!important;
     gap:2px!important;
     align-items:stretch!important;
   }
@@ -505,9 +505,10 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
   }
   .st-key-mobile_bottom_nav [data-testid=stButton] button p,
   .st-key-mobile_bottom_nav [data-testid=stPopover] button p{
-    font-size:10.5px!important;font-weight:600!important;line-height:1.1!important;margin:0!important;color:#52657c!important;white-space:nowrap!important;
+    font-size:9.5px!important;font-weight:600!important;line-height:1.1!important;margin:0!important;color:#52657c!important;white-space:nowrap!important;letter-spacing:-0.01em!important;
   }
-  .st-key-mobile_bottom_nav [data-testid=stIconMaterial]{font-size:19px!important;line-height:1!important;color:#52657c!important}
+  .st-key-mobile_bottom_nav [data-testid=stButton] button:active{transform:scale(0.95)!important}
+  .st-key-mobile_bottom_nav [data-testid=stIconMaterial]{font-size:18px!important;line-height:1!important;color:#52657c!important}
   .st-key-mobile_bottom_nav [data-testid=stButton] button[kind=primary]{
     background:#eaf6f3!important;
     border-color:#bfe4dc!important;
@@ -530,4 +531,23 @@ header[data-testid=stHeader]{background:transparent!important;height:1.8rem}
   .stMain:has(.mnav-more-active) .st-key-mobile_bottom_nav [data-testid=stPopover] button :is(p,span,svg){
     color:#087c73!important;
   }
+}
+
+/* Smooth Motion & Tactile Feedback (respects prefers-reduced-motion) */
+@keyframes wdFadeUp{
+  from{opacity:0;transform:translateY(6px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .hero,.kpis,.st-key-trend,.compare,.surface,.panel,.whatif-stat,.audit-card,.upload-step,.ai-stage-head{
+    animation:wdFadeUp .28s cubic-bezier(0.22,1,0.36,1) both;
+  }
+  .kpis{animation-delay:.04s}
+  .st-key-trend,.compare{animation-delay:.08s}
+  .stMain button,.stApp [data-testid=stSidebar] button{
+    transition:background-color .18s cubic-bezier(0.22,1,0.36,1),border-color .18s cubic-bezier(0.22,1,0.36,1),color .18s ease,transform .12s cubic-bezier(0.22,1,0.36,1)!important;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .stMain button:active:not(:disabled){transform:scale(0.98)!important}
 }
