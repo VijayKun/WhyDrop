@@ -641,7 +641,6 @@ elif page == 'AI analyst':
                     icon=':material/arrow_upward:',
                     type='primary',
                     help='Send question',
-                    disabled=not (question.strip() and consent),
                     key=f'send_{t}_{selected}',
                 )
 
@@ -685,45 +684,48 @@ elif page == 'AI analyst':
             st.warning('AI usage limit reached. Try again in one minute.')
         if (gen or chat) and not ai_limited:
             asked = question.strip()
-            prompt = (
-                'Write a short executive investigation using exactly these labeled lines: '
-                'Findings: ..., Possible explanation: ..., Limitations: ..., One measurable next step: ... '
-                f'Compare the two selected months and quantify the late and on-time rating gap. {mode_guidance} Use under 140 words.'
-                if gen
-                else f'{asked}\nStyle: {mode_guidance}'
-            )
-            cache_store = ss.setdefault('ai_response_cache', {})
-            cache_key = (t, selected, mode, bool(gen), ' '.join(asked.lower().split()))
-            with st.spinner('Thinking…'):
-                try:
-                    if cache_key in cache_store:
-                        result = cache_store[cache_key]
-                    else:
-                        from gemini import ask
-                        result = ask('Brazil', prompt, facts)
-                        cache_store[cache_key] = result
-                    if gen:
-                        ss[key + 'report_data'] = {
-                            'answer': result['answer'],
-                            'model': result['model'],
-                            'engine': engine,
-                            'period': period,
-                        }
-                    else:
-                        ss[hist_key].append(
-                            {
-                                'q': asked,
-                                'a': result['answer'],
+            if not gen and not asked:
+                st.toast('Type a question first, or tap a suggested prompt below.')
+            else:
+                prompt = (
+                    'Write a short executive investigation using exactly these labeled lines: '
+                    'Findings: ..., Possible explanation: ..., Limitations: ..., One measurable next step: ... '
+                    f'Compare the two selected months and quantify the late and on-time rating gap. {mode_guidance} Use under 140 words.'
+                    if gen
+                    else f'{asked}\nStyle: {mode_guidance}'
+                )
+                cache_store = ss.setdefault('ai_response_cache', {})
+                cache_key = (t, selected, mode, bool(gen), ' '.join(asked.lower().split()))
+                with st.spinner('Thinking…'):
+                    try:
+                        if cache_key in cache_store:
+                            result = cache_store[cache_key]
+                        else:
+                            from gemini import ask
+                            result = ask('Brazil', prompt, facts)
+                            cache_store[cache_key] = result
+                        if gen:
+                            ss[key + 'report_data'] = {
+                                'answer': result['answer'],
                                 'model': result['model'],
                                 'engine': engine,
-                                'mode': mode,
-                                'time': datetime.now().strftime('%H:%M'),
+                                'period': period,
                             }
-                        )
-                    st.rerun()
-                except Exception as e:
-                    detail = str(e) if 'Gemini HTTP' in str(e) or 'missing' in str(e).lower() else type(e).__name__
-                    st.warning(f'AI analyst unavailable ({detail}). Check the API key or quota and retry.')
+                        else:
+                            ss[hist_key].append(
+                                {
+                                    'q': asked,
+                                    'a': result['answer'],
+                                    'model': result['model'],
+                                    'engine': engine,
+                                    'mode': mode,
+                                    'time': datetime.now().strftime('%H:%M'),
+                                }
+                            )
+                        st.rerun()
+                    except Exception as e:
+                        detail = str(e) if 'Gemini HTTP' in str(e) or 'missing' in str(e).lower() else type(e).__name__
+                        st.warning(f'AI analyst unavailable ({detail}). Check the API key or quota and retry.')
 
         top_state = ranked_states[0] if ranked_states else None
         with st.expander(f'Live context & JSON sent to Gemini ({int(b[1]):,} orders · {len(states)} states)'):
