@@ -89,7 +89,7 @@ def nav():
 
 
 def mobile_header(engine, page, demo=True):
-    """Sticky mobile-only app header with branding, active engine dot, and full 6-page menu popover."""
+    """Sticky mobile-only app header with branding, active page, and engine status (navigation lives in bottom bar)."""
     mark = image(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">'
         '<path fill="#54e0cf" d="M20 1C14 11 1 19 3 29L15 16l6 6 10-9Z"/>'
@@ -98,33 +98,13 @@ def mobile_header(engine, page, demo=True):
     )
     short_engine = 'Snowflake' if engine == 'Snowflake' else 'Local'
     with st.container(key='mobile_header'):
-        c_brand, c_menu = st.columns([4.2, 1], vertical_alignment='center', gap='small')
-        with c_brand:
-            markup(
-                f'<div class="m-brand">{mark}'
-                f'<div><strong>WhyDrop</strong><span>{html.escape(page)} · <i></i>{short_engine}</span></div></div>'
-            )
-        with c_menu:
-            with st.popover('☰', help='All pages'):
-                for name, icon in ALL_PAGES:
-                    st.button(
-                        name,
-                        icon=f':material/{icon}:',
-                        width='stretch',
-                        type='primary' if name == page else 'secondary',
-                        key=f'mmenu_{name}',
-                        on_click=_go,
-                        args=(name,),
-                    )
-                if not demo:
-                    st.divider()
-                    st.button(
-                        'Restore Olist dataset',
-                        icon=':material/restart_alt:',
-                        width='stretch',
-                        key='mmenu_restore',
-                        on_click=_restore_olist,
-                    )
+        markup(
+            f'<div class="m-header-row">'
+            f'<div class="m-brand">{mark}'
+            f'<div><strong>WhyDrop</strong><span>{html.escape(page)}</span></div></div>'
+            f'<span class="m-status"><i></i>{short_engine}</span>'
+            f'</div>'
+        )
 
 
 def mobile_bottom_nav(demo=True):
